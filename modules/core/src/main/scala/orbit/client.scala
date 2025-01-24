@@ -10,7 +10,7 @@ trait ClientBackend[F[_]]:
   def sendBatch(batch: Vector[Request]): F[Vector[Response]]
 
 object ClientBackend:
-  def fromRouter[F[_]: { Applicative, Parallel }](router: server.MethodRouter[F]): ClientBackend[F] =
+  def fromRouter[F[_]](router: server.MethodRouter[F])(using Applicative[F], Parallel[F]): ClientBackend[F] =
     batch => router.dispatchMany(batch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
