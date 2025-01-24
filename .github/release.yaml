@@ -10,9 +10,6 @@ changelog:
     - title: Features
       labels:
         - enhancement # standard github label
-    - title: Mappings
-      labels:
-        - mapping # standard github label
     - title: Fixes
       labels:
         - bug # standard github label
