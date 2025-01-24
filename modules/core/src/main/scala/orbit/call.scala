@@ -51,7 +51,7 @@ object Call extends CallInstances {
 
     def decodeBatch(response: Map[Int, Response]): DecodeT[Either[Failure[E], O]] =
       StateT { index =>
-        val decoded = response(index) match
+        val decoded = response(index + 1) match
           case Response.Success(id, result) =>
             result.as[O].map(Either.right)
           case Response.Failure(id, error)  =>

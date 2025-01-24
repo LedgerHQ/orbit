@@ -13,6 +13,6 @@ class Http4sClientBackendIT extends CatsEffectSuite, Assertions, CatsEffectAsser
     BlazeClientBuilder[IO].resource.use { httpClient =>
       Client(Http4sClientBackend(httpClient, SolanaRPC.uri))
         .send(SolanaRPC.getHealth.call(EmptyTuple))
-        .assertEquals("ok")
+        .assertEquals(Right("ok"))
     }
   }
