@@ -28,6 +28,7 @@ lazy val `http4s-blaze-client` = "org.http4s"    %% "http4s-blaze-client" % "0.2
 lazy val munit                 = "org.scalameta" %% "munit"               % "1.1.0"
 lazy val `munit-cats-effect`   = "org.typelevel" %% "munit-cats-effect"   % "2.0.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
+lazy val `slf4j-simple`        = "org.slf4j"      % "slf4j-simple"        % "2.0.16"
 
 lazy val root = project
   .in(file("."))
@@ -52,6 +53,7 @@ lazy val it = project
       `munit`               % Test,
       `munit-cats-effect`   % Test,
       `cats-effect-testkit` % Test,
-      `http4s-blaze-client` % Test
+      `http4s-blaze-client` % Test,
+      `slf4j-simple`        % Test
     )
   )
