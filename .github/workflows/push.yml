@@ -1,0 +1,57 @@
+name: push
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  merge_group:
+
+permissions:
+  actions: write
+  contents: read
+
+env:
+  GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
+
+jobs:
+  skip:
+    name: skip check
+    continue-on-error: true
+    runs-on: ledgerhq-shared-small
+    timeout-minutes: 30
+    outputs:
+      skip: ${{ steps.skip.outputs.should_skip }}
+    steps:
+      - id: skip
+        uses: fkirc/skip-duplicate-actions@v5
+        with:
+          cancel_others: true
+          skip_after_successful_duplicate: true
+          do_not_skip: '["workflow_dispatch", "schedule"]'
+          paths: '["api-error-*/**", ".github/**", "**/*.sbt", "**/*.scala", "project/build.properties"]'
+
+  base:
+    name: lint / compile / test
+    runs-on: ledgerhq-shared-medium
+    timeout-minutes: 30
+    needs: skip
+    if: needs.skip.outputs.skip != 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint
+        uses: ./.github/actions/sbt
+        with:
+          command: scalafmtCheckAll
+
+      - name: Compile
+        uses: ./.github/actions/sbt
+        with:
+          command: ++compile; ++Test/compile
+
+      - name: Run tests
+        uses: ./.github/actions/sbt
+        with:
+          command: test

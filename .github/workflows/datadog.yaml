@@ -1,0 +1,33 @@
+name: datadog
+
+on:
+  workflow_run:
+    workflows:
+      - '**'
+    types:
+      - completed
+  pull_request:
+    types:
+      - opened
+      - closed
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+
+jobs:
+  send:
+    name: publish metrics to Datadog
+    runs-on: ledgerhq-shared-small
+    timeout-minutes: 10
+    steps:
+      - name: Publish metrics to Datadog
+        uses: int128/datadog-actions-metrics@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          datadog-site: datadoghq.eu
+          datadog-api-key: ${{ secrets.DATADOG_API_KEY }}
+          send-pull-request-labels: true
+          collect-job-metrics: true
+          collect-step-metrics: false
