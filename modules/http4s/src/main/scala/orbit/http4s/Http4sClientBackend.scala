@@ -15,6 +15,9 @@ import cats.effect.kernel.instances.spawn.*
 
 object Http4sClientBackend:
 
+  def apply[F[_]: Concurrent](client: Http4sClient[F], uri: Uri): ClientBackend[F] =
+    sequential(client, uri)
+  
   def sequential[F[_]: Concurrent](client: Http4sClient[F], uri: Uri): ClientBackend[F] =
     object dsl extends Http4sClientDsl[F]
     import dsl.*

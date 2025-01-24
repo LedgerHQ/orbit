@@ -1,0 +1,18 @@
+package orbit.it
+
+import cats.effect.IO
+import munit.{Assertions, CatsEffectAssertions, CatsEffectSuite}
+import orbit.http4s.Http4sClientBackend
+import orbit.it.apis.SolanaRPC
+import org.http4s.blaze.client.BlazeClientBuilder
+import orbit.client.Client
+
+class Http4sClientBackendIT extends CatsEffectSuite, Assertions, CatsEffectAssertions:
+
+  test("Solana RPC - getHealth") {
+    BlazeClientBuilder[IO].resource.use { httpClient =>
+      Client(Http4sClientBackend(httpClient, SolanaRPC.uri))
+        .send(SolanaRPC.getHealth.call(EmptyTuple))
+        .assertEquals("ok")
+    }
+  }

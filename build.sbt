@@ -20,15 +20,19 @@ inThisBuild(
   )
 )
 
-lazy val cats            = "org.typelevel" %% "cats-core"     % "2.13.0"
-lazy val circe           = "io.circe"      %% "circe-core"    % "0.14.10"
-lazy val `http4s-client` = "org.http4s"    %% "http4s-client" % "0.23.30"
-lazy val `http4s-circe`  = "org.http4s"    %% "http4s-circe"  % "0.23.30"
+lazy val cats                  = "org.typelevel" %% "cats-core"           % "2.13.0"
+lazy val circe                 = "io.circe"      %% "circe-core"          % "0.14.10"
+lazy val `http4s-circe`        = "org.http4s"    %% "http4s-circe"        % "0.23.30"
+lazy val `http4s-client`       = "org.http4s"    %% "http4s-client"       % "0.23.30"
+lazy val `http4s-blaze-client` = "org.http4s"    %% "http4s-blaze-client" % "0.23.17"
+lazy val munit                 = "org.scalameta" %% "munit"               % "1.1.0"
+lazy val `munit-cats-effect`   = "org.typelevel" %% "munit-cats-effect"   % "2.0.0"
+lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
 
 lazy val root = project
   .in(file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
-  .aggregate(core, http4s)
+  .aggregate(core, http4s, it)
 
 lazy val core = project
   .in(file("modules/core"))
@@ -38,3 +42,16 @@ lazy val http4s = project
   .in(file("modules/http4s"))
   .dependsOn(core)
   .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-circe`))
+
+lazy val it = project
+  .in(file("tests/it"))
+  .dependsOn(core, http4s)
+  .settings(publish := false, publishLocal := false)
+  .settings(
+    libraryDependencies ++= Seq(
+      `munit`               % Test,
+      `munit-cats-effect`   % Test,
+      `cats-effect-testkit` % Test,
+      `http4s-blaze-client` % Test
+    )
+  )
