@@ -1,0 +1,8 @@
+addSbtPlugin("com.github.sbt"  % "sbt-dynver"            % "5.1.0")
+addSbtPlugin("com.codecommit"  % "sbt-github-packages"   % "0.5.3")
+addSbtPlugin("com.github.sbt"  % "sbt-git"               % "2.1.0")
+addSbtPlugin("org.typelevel"   % "sbt-tpolecat"          % "0.5.2")
+addSbtPlugin("org.wartremover" % "sbt-wartremover"       % "3.2.5")
+addSbtPlugin("ch.epfl.scala"   % "sbt-scalafix"          % "0.13.0")
+addSbtPlugin("org.scalastyle"  % "scalastyle-sbt-plugin" % "1.0.0")
+addSbtPlugin("org.scalameta"   % "sbt-scalafmt"          % "2.5.2")

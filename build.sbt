@@ -1,9 +1,40 @@
-ThisBuild / scalaVersion := "3.6.2"
+inThisBuild(
+  Seq(
+    resolvers += Resolver.githubPackages("LedgerHQ"),
+    githubOwner                            := "LedgerHQ",
+    githubRepository                       := "orbit",
+    organization                           := "co.ledger.orbit",
+    organizationName                       := "Ledger",
+    organizationHomepage                   := Some(url("https://www.ledger.com")),
+    description                            := IO.read(file("README.md")),
+    startYear                              := Some(2024),
+    homepage                               := Some(url("https://github.com/LedgerHQ/orbit")),
+    licenses += "Proprietary software"     -> url("https://www.ledger.com"),
+    versionScheme                          := Some("semver-spec"),
+    dynverSeparator                        := "-",
+    scalafmtAll                            := true,
+    scalafmtOnCompile                      := true,
+    scalaVersion                           := "3.6.3",
+    Compile / doc / sources                := Seq.empty,
+    Compile / packageDoc / publishArtifact := false
+  )
+)
 
-// https://mvnrepository.com/artifact/org.typelevel/cats-core
-lazy val cats = "org.typelevel" %% "cats-core" % "2.12.0"
+lazy val cats            = "org.typelevel" %% "cats-core"     % "2.13.0"
+lazy val circe           = "io.circe"      %% "circe-core"    % "0.14.10"
+lazy val `http4s-client` = "org.http4s"    %% "http4s-client" % "0.23.30"
+lazy val `http4s-circe`  = "org.http4s"    %% "http4s-circe"  % "0.23.30"
 
-lazy val circe = "io.circe" %% "circe-core" % "0.14.10"
+lazy val root = project
+  .in(file("."))
+  .settings(name := "orbit", publish := false, publishLocal := false)
+  .aggregate(core, http4s)
 
-lazy val orbit = (project in file("modules/orbit"))
+lazy val core = project
+  .in(file("modules/core"))
   .settings(libraryDependencies ++= Seq(cats, circe))
+
+lazy val http4s = project
+  .in(file("modules/http4s"))
+  .dependsOn(core)
+  .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-circe`))
