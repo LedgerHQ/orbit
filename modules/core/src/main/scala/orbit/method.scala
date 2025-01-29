@@ -18,6 +18,16 @@ final case class Method[Input <: Tuple, Error, Output](
   ): Input => Call[Either[Call.Failure[Error], Output]] =
     input => Call.Single(name, input.encodeParams)
 
+  def call[I](using
+      ev: I *: EmptyTuple =:= Input
+  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): I => Call[Either[Call.Failure[Error], Output]] =
+    in => Call.Single(name, ev(in *: EmptyTuple).encodeParams)
+
+  def call[I](using
+      ev: EmptyTuple =:= Input
+  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): () => Call[Either[Call.Failure[Error], Output]] =
+    () => Call.Single(name, ev(EmptyTuple).encodeParams)
+
   def handle[F[_]: Applicative](
       f: Input => F[Either[Call.Failure[Error], Output]]
   )(using ParamDecoder[Input], Encoder[Error], Encoder[Output]): server.MethodHandle[F] =
