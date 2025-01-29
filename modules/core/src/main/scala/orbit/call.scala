@@ -82,7 +82,11 @@ object Call extends CallInstances {
 
   }
 
-  extension [E <: Throwable, O](call: Call[Either[E, O]]) def rethrow: Call[O] = Call.Rethrow(call)
+  extension [E <: Throwable, O](call: Call[Either[E, O]])
+    def rethrow: Call[O] = Call.Rethrow(call)
+
+    def adaptError[E2 <: Throwable](f: E => E2): Call[Either[E2, O]] =
+      Call.FMap(call, _.left.map(f))
 
   given Applicative[Call] = this
   given Functor[Call]     = this
