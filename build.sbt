@@ -37,7 +37,7 @@ lazy val root = project
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
-  .settings(libraryDependencies ++= Seq(cats, circe))
+  .settings(libraryDependencies ++= Seq(cats, circe, munit % Test))
 
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))

@@ -12,7 +12,7 @@ sealed trait Call[O]:
   def encodeBatch: Call.EncodeT[Vector[Request]]
   def decodeBatch(response: Map[Int, Response]): Call.DecodeT[O]
 
-object Call extends CallInstances {
+object Call {
 
   type EncodeT[A] = State[Int, A]
   type DecodeT[A] = StateT[[a] =>> Either[Throwable, a], Int, A]
@@ -88,12 +88,9 @@ object Call extends CallInstances {
     def adaptError[E2 <: Throwable](f: E => E2): Call[Either[E2, O]] =
       Call.FMap(call, _.left.map(f))
 
-  given Applicative[Call] = this
-  given Functor[Call]     = this
-  given Semigroupal[Call] = this
 }
 
-trait CallInstances extends Semigroupal[Call], Functor[Call], Applicative[Call] {
+given Applicative[Call] = new Applicative[Call] {
   override def product[A, B](fa: Call[A], fb: Call[B]): Call[(A, B)] =
     Call.Combine(fa, fb)
 

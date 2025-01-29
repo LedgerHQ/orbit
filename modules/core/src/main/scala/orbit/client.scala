@@ -5,6 +5,7 @@ import cats.syntax.all.*
 import cats.MonadThrow
 import cats.Parallel
 import cats.Applicative
+import cats.Functor
 
 trait ClientBackend[F[_]]:
   def sendBatch(batch: Vector[Request]): F[Vector[Response]]
@@ -14,10 +15,14 @@ object ClientBackend:
     batch => router.dispatchMany(batch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
-  def send[O](call: Call[O])(using MonadThrow[F]): F[O] =
+
+  def sendEither[O](call: Call[O])(using Functor[F]): F[Either[Throwable, O]] =
     val batch = call.encodeBatch.runA(0).value
-    backend.sendBatch(batch).flatMap { responses =>
+    backend.sendBatch(batch).map { responses =>
       val result = responses.map(res => (res.id, res)).toMap
-      MonadThrow[F].fromEither(call.decodeBatch(result).runA(0))
+      call.decodeBatch(result).runA(0)
     }
+
+  def send[O](call: Call[O])(using MonadThrow[F]): F[O] =
+    sendEither(call).rethrow
 }

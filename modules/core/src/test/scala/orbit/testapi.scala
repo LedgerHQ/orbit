@@ -4,7 +4,14 @@ import cats.Id
 import server.*
 import client.*
 
-object TestApi {
+trait TestApi {
+
+  val constZero = Method("zero")
+    .output[Int]
+  val increment = Method("one")
+    .param(Param[Int])
+    .output[Int]
+
   val add = Method("add")
     .param(Param[Int])
     .param(Param[Int])
@@ -16,18 +23,13 @@ object TestApi {
     .output[Int]
 
   val router = MethodRouter[Id]
+    .add(constZero.handle(_ => Right(0)))
+    .add(increment.handle(i => Right(i.head + 1)))
     .add(add.handle((a, b) => Right(a + b)))
-    .add(div.handle((a, b) => Right(a / b)))
+    .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))
 
   import cats.catsParallelForId
 
   val client = Client(ClientBackend.fromRouter(router))
 
-  val m1 = Method("m1").param(Param[Int]).output[Int]
-
-  val c1 = m1.call(1)
-
-  val m0 = Method("m0").output[Int]
-
-  val c0 = m0.call()
 }
