@@ -1,10 +1,19 @@
 package orbit.it.apis
 
-import orbit.Method
+import io.circe.{Codec, Json}
+import orbit.{Method, Param}
 import org.http4s.implicits.*
 
 object SolanaRPC:
 
   val uri = uri"https://solana.coin.ledger.com"
 
-  val getHealth = Method("getHealth").output[String]
+  val getBlockHeight: Method[Config *: EmptyTuple, Json, Long] =
+    Method("getBlockHeight")
+      .param(Param[Config].name("config").description("Request configuration object"))
+      .output[Long]
+
+  final case class Config(
+      commitment: Option[String] = None,
+      minContextSlot: Option[Long] = None
+  ) derives Codec.AsObject
