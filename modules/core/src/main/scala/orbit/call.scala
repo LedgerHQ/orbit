@@ -71,6 +71,15 @@ object Call extends CallInstances {
       from.decodeBatch(response).flatMapF(identity)
   }
 
+  final case class EMap[E <: Throwable, E2 <: Throwable, O](from: Call[Either[E, O]], f: E => E2)
+      extends Call[Either[E2, O]] {
+    def encodeBatch: Call.EncodeT[Vector[Request]] =
+      from.encodeBatch
+
+    def decodeBatch(response: Map[Int, Response]): Call.DecodeT[Either[E2, O]] =
+      from.decodeBatch(response).map(_.left.map(f))
+  }
+
   final case class Combine[L, R](l: Call[L], r: Call[R]) extends Call[(L, R)] {
     def encodeBatch: State[Int, Vector[Request]] =
       (l.encodeBatch, r.encodeBatch).mapN(_ ++ _)
@@ -82,7 +91,10 @@ object Call extends CallInstances {
 
   }
 
-  extension [E <: Throwable, O](call: Call[Either[E, O]]) def rethrow: Call[O] = Call.Rethrow(call)
+  extension [E <: Throwable, O](call: Call[Either[E, O]])
+    def rethrow: Call[O] = Call.Rethrow(call)
+
+    def adaptError[E2 <: Throwable](f: E => E2): Call[Either[E2, O]] = Call.EMap(call, f)
 
   given Applicative[Call] = this
   given Functor[Call]     = this
