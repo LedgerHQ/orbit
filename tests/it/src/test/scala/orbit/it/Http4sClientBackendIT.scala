@@ -12,7 +12,7 @@ class Http4sClientBackendIT extends CatsEffectSuite, Assertions, CatsEffectAsser
   test("Solana RPC - getBlockHeight") {
     EmberClientBuilder.default[IO].build.use { httpClient =>
       Client(Http4sClientBackend(httpClient, SolanaRPC.uri))
-        .send(SolanaRPC.getBlockHeight.call(SolanaRPC.Config() *: EmptyTuple))
+        .send(SolanaRPC.getBlockHeight.call(SolanaRPC.Config()))
         .assert(_.isRight)
     }
   }

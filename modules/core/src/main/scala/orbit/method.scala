@@ -11,22 +11,11 @@ final case class Method[Input <: Tuple, Error, Output](
     name: String,
     params: Vector[Param[?]]
 ) {
-  def call(using
-      ParamEncoder[Input],
-      Decoder[Error],
-      Decoder[Output]
-  ): Input => Call[Either[Call.Failure[Error], Output]] =
-    input => Call.Single(name, input.encodeParams)
 
-  def call[I](using
-      ev: I *: EmptyTuple =:= Input
-  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): I => Call[Either[Call.Failure[Error], Output]] =
-    in => Call.Single(name, ev(in *: EmptyTuple).encodeParams)
-
-  def call[I](using
-      ev: EmptyTuple =:= Input
-  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): () => Call[Either[Call.Failure[Error], Output]] =
-    () => Call.Single(name, ev(EmptyTuple).encodeParams)
+  protected def __call(
+      input: Input
+  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): Call[Either[Call.Failure[Error], Output]] =
+    Call.Single(name, input.encodeParams)
 
   def handle[F[_]: Applicative](
       f: Input => F[Either[Call.Failure[Error], Output]]
@@ -54,6 +43,19 @@ final case class Method[Input <: Tuple, Error, Output](
 object Method {
   def apply(name: String): Method[EmptyTuple, Json, Json] =
     Method(name, Vector.empty)
+
+  extension [E, O](method: Method[EmptyTuple, E, O])
+    def call(using Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
+      method.__call(EmptyTuple)
+
+  extension [I, E, O](method: Method[I *: EmptyTuple, E, O])
+    def call(input: I)(using ParamEncoder[I *: EmptyTuple], Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
+      method.__call(input *: EmptyTuple)
+
+  extension [I <: Tuple, O, E](method: Method[I, E, O])
+    def call(input: I)(using ParamEncoder[I], Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
+      method.__call(input)
+
 }
 
 final case class Param[I](
