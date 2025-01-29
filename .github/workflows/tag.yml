@@ -9,8 +9,8 @@ env:
   GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
 
 jobs:
-  publish-docker-images:
-    name: publish docker images
+  publish-library-images:
+    name: publish library
     runs-on: ledgerhq-shared-medium
     steps:
       - name: Checkout
