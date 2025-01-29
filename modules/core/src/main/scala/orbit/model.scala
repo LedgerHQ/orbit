@@ -2,7 +2,6 @@ package orbit
 
 import io.circe.Json
 import io.circe.syntax.*
-import io.circe.DecodingFailure
 import io.circe.Encoder
 import io.circe.Decoder
 import cats.syntax.functor.*

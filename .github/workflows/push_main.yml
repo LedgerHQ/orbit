@@ -1,0 +1,19 @@
+name: push / main
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  update-dependency-graph:
+    name: update dependency graph
+    runs-on: ledgerhq-shared-medium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: scalacenter/sbt-dependency-submission@v3
+        with:
+          token: "${{ secrets.CI_BOT_TOKEN }}"
