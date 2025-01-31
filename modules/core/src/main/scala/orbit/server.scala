@@ -4,6 +4,7 @@ import orbit.*
 import cats.Applicative
 import cats.Parallel
 import cats.syntax.all.*
+import cats.CommutativeMonad
 
 type AnyMethod = Method[?, ?, ?]
 
@@ -21,10 +22,25 @@ final case class MethodRouter[F[_]](handles: Vector[MethodHandle[F]]) {
 
     request => table.getOrElse(request.method, orNotFound)(request)
 
-  def dispatchMany(using Parallel[F], Applicative[F]): Vector[Request] => F[Vector[Response]] =
-    requests => requests.parTraverse(dispatch)
-
 }
 
 object MethodRouter:
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
+
+trait Service[F[_]]:
+  def handleBatch(requests: Vector[Request]): F[Vector[Response]]
+
+object Service:
+  def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
+    new Service[F]:
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
+        requests.traverse(router.dispatch)
+
+  // Parallel.Aux[M, M] can not be found if M is CommutativeMonad
+  // Even though the Monad[M] instance cna be correctly resolved
+  given [M[_]](using CommutativeMonad[M]): Parallel.Aux[M, M] = Parallel.identity[M]
+
+  def parallel[F[_]](router: MethodRouter[F])(using CommutativeMonad[F]): Service[F] =
+    new Service[F]:
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
+        requests.parUnorderedTraverse(router.dispatch)

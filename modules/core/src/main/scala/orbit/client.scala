@@ -3,16 +3,14 @@ package orbit.client
 import orbit.*
 import cats.syntax.all.*
 import cats.MonadThrow
-import cats.Parallel
-import cats.Applicative
 import cats.Functor
 
 trait ClientBackend[F[_]]:
   def sendBatch(batch: Vector[Request]): F[Vector[Response]]
 
 object ClientBackend:
-  def fromRouter[F[_]](router: server.MethodRouter[F])(using Applicative[F], Parallel[F]): ClientBackend[F] =
-    batch => router.dispatchMany(batch)
+  def fromService[F[_]](service: server.Service[F]): ClientBackend[F] =
+    batch => service.handleBatch(batch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
 
