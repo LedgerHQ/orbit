@@ -4,13 +4,22 @@ import orbit.*
 import cats.syntax.all.*
 import cats.MonadThrow
 import cats.Functor
+import cats.Applicative
 
 trait ClientBackend[F[_]]:
   def sendBatch(batch: Vector[Request]): F[Vector[Response]]
 
+  def withMaxBatchSize(size: Int)(using Applicative[F]): ClientBackend[F] =
+    ClientBackend.withMaxBatchSize(size)(this)
+
 object ClientBackend:
   def fromService[F[_]](service: server.Service[F]): ClientBackend[F] =
     batch => service.handleBatch(batch)
+
+  def withMaxBatchSize[F[_]](size: Int)(inner: ClientBackend[F])(using Applicative[F]): ClientBackend[F] =
+    new ClientBackend[F]:
+      def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
+        batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
 

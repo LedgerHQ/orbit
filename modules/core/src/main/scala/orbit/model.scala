@@ -10,14 +10,6 @@ import io.circe.DecodingFailure
 sealed trait Message:
   def id: Int
 
-final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
-
-enum Response extends Message:
-  case Success(id: Int, result: Json)
-  case Failure(id: Int, error: FailureData)
-
-final case class FailureData(code: Int, message: String, data: Option[Json])
-
 protected def appendRPCVersion[A](encoder: Encoder.AsObject[A]): Encoder.AsObject[A] =
   val version = "2.0".asJson
   encoder.mapJsonObject(_.add("jsonrpc", version))
@@ -30,21 +22,32 @@ protected def ensureRPCVersion[A](decoder: Decoder[A]): Decoder[A] =
       value <- decoder(cursor)
     yield value
 
-given Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
-given Decoder[Request] = ensureRPCVersion(Decoder.derived)
+final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
 
-given Decoder[FailureData] = Decoder.derived
+object Request:
+  given Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
+  given Decoder[Request] = ensureRPCVersion(Decoder.derived)
 
-given Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
-given Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+enum Response extends Message:
+  case Success(id: Int, result: Json)
+  case Failure(id: Int, error: FailureData)
 
-given Encoder[FailureData] = Encoder.AsObject.derived
+final case class FailureData(code: Int, message: String, data: Option[Json])
 
-given Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
-given Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
+object Response:
 
-given Decoder[Response] = Decoder[Response.Success].widen or Decoder[Response.Failure].widen
+  given Decoder[FailureData] = Decoder.derived
 
-given Encoder[Response] = Encoder.instance:
-  case res: Response.Success => res.asJson
-  case res: Response.Failure => res.asJson
+  given Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
+  given Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+
+  given Encoder[FailureData] = Encoder.AsObject.derived
+
+  given Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
+  given Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
+
+  given Decoder[Response] = Decoder[Response.Success].widen or Decoder[Response.Failure].widen
+
+  given Encoder[Response] = Encoder.instance:
+    case res: Response.Success => res.asJson
+    case res: Response.Failure => res.asJson

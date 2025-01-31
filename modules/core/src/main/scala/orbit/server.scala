@@ -5,6 +5,10 @@ import cats.Applicative
 import cats.Parallel
 import cats.syntax.all.*
 import cats.CommutativeMonad
+import io.circe.Json
+import io.circe.Decoder
+import io.circe.syntax.*
+import cats.MonadThrow
 
 type AnyMethod = Method[?, ?, ?]
 
@@ -29,12 +33,20 @@ object MethodRouter:
 
 trait Service[F[_]]:
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
+  def handleSingle(request: Request): F[Response]
+
+  def handle(request: Json)(using MonadThrow[F]): F[Decoder.Result[Json]] =
+    if request.isArray
+    then request.as[Vector[Request]].traverse(batch => handleBatch(batch).map(_.asJson))
+    else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
 
 object Service:
   def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
         requests.traverse(router.dispatch)
+
+      def handleSingle(request: Request): F[Response] = router.dispatch(request)
 
   // Parallel.Aux[M, M] can not be found if M is CommutativeMonad
   // Even though the Monad[M] instance can be correctly resolved
@@ -44,3 +56,5 @@ object Service:
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
         requests.parUnorderedTraverse(router.dispatch)
+
+      def handleSingle(request: Request): F[Response] = router.dispatch(request)

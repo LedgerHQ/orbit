@@ -1,7 +1,7 @@
 package orbit.http4s
 
 import cats.effect.Concurrent
-import orbit.{Request, Response, given}
+import orbit.{Request, Response}
 import orbit.client.ClientBackend
 import org.http4s.Method.POST
 import org.http4s.client.Client as Http4sClient
