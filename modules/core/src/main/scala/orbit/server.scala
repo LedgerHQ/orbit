@@ -37,7 +37,7 @@ object Service:
         requests.traverse(router.dispatch)
 
   // Parallel.Aux[M, M] can not be found if M is CommutativeMonad
-  // Even though the Monad[M] instance cna be correctly resolved
+  // Even though the Monad[M] instance can be correctly resolved
   given [M[_]](using CommutativeMonad[M]): Parallel.Aux[M, M] = Parallel.identity[M]
 
   def parallel[F[_]](router: MethodRouter[F])(using CommutativeMonad[F]): Service[F] =
