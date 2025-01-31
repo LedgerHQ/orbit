@@ -25,6 +25,7 @@ lazy val circe                 = "io.circe"      %% "circe-core"          % "0.1
 lazy val `http4s-circe`        = "org.http4s"    %% "http4s-circe"        % "0.23.30"
 lazy val `http4s-client`       = "org.http4s"    %% "http4s-client"       % "0.23.30"
 lazy val `http4s-ember-client` = "org.http4s"    %% "http4s-ember-client" % "0.23.30"
+lazy val `http4s-server`       = "org.http4s"    %% "http4s-server"       % "0.23.30"
 lazy val munit                 = "org.scalameta" %% "munit"               % "1.1.0"
 lazy val `munit-cats-effect`   = "org.typelevel" %% "munit-cats-effect"   % "2.0.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
@@ -42,7 +43,7 @@ lazy val `orbit-core` = project
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))
   .dependsOn(`orbit-core`)
-  .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-circe`))
+  .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-server`, `http4s-circe`))
 
 lazy val `orbit-it` = project
   .in(file("tests/it"))

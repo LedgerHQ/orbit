@@ -31,9 +31,12 @@ trait TestApi {
 
   def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
     val random = Random(123456789123456789L)
-    requests =>
-      val shuffled = random.shuffle(requests)
-      service.handleBatch(shuffled)
+    new Service[Id]:
+      def handleSingle(request: Request) =
+        service.handleSingle(request)
+
+      def handleBatch(requests: Vector[Request]) =
+        service.handleBatch(random.shuffle(requests))
 
   val seed    = 123456789123456789L
   val service = shuffled(seed)(Service.sequential(router))
