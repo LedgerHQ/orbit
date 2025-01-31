@@ -3,6 +3,7 @@ package orbit
 import cats.Id
 import server.*
 import client.*
+import scala.util.Random
 
 trait TestApi {
 
@@ -28,8 +29,15 @@ trait TestApi {
     .add(add.handle((a, b) => Right(a + b)))
     .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))
 
-  import cats.catsParallelForId
+  def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
+    val random = Random(123456789123456789L)
+    requests =>
+      val shuffled = random.shuffle(requests)
+      service.handleBatch(shuffled)
 
-  val client = Client(ClientBackend.fromRouter(router))
+  val seed    = 123456789123456789L
+  val service = shuffled(seed)(Service.sequential(router))
+
+  val client = Client(ClientBackend.fromService(service))
 
 }
