@@ -3,7 +3,6 @@ package orbit.client
 import orbit.*
 import cats.syntax.all.*
 import cats.MonadThrow
-import cats.Functor
 import cats.Applicative
 
 trait ClientBackend[F[_]]:
