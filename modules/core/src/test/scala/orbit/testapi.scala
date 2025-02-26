@@ -9,6 +9,7 @@ trait TestApi {
 
   val constZero = Method("zero")
     .output[Int]
+
   val increment = Method("one")
     .param(Param[Int])
     .output[Int]
@@ -30,7 +31,7 @@ trait TestApi {
     .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))
 
   def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
-    val random = Random(123456789123456789L)
+    val random = Random(seed)
     new Service[Id]:
       def handleSingle(request: Request) =
         service.handleSingle(request)

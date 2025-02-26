@@ -30,6 +30,7 @@ lazy val munit                 = "org.scalameta" %% "munit"               % "1.1
 lazy val `munit-cats-effect`   = "org.typelevel" %% "munit-cats-effect"   % "2.0.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
 lazy val `slf4j-simple`        = "org.slf4j"      % "slf4j-simple"        % "2.0.16"
+lazy val `otel4s-core`         = "org.typelevel" %% "otel4s-core"         % "0.11.2"
 
 lazy val root = project
   .in(file("."))
@@ -38,7 +39,7 @@ lazy val root = project
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
-  .settings(libraryDependencies ++= Seq(cats, circe, munit % Test))
+  .settings(libraryDependencies ++= Seq(cats, circe, `otel4s-core`, munit % Test))
 
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))
