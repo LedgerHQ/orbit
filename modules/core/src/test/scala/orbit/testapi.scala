@@ -11,7 +11,7 @@ trait TestApi {
     .output[Int]
 
   val increment = Method("one")
-    .param(Param[Int])
+    .param(Param[Int].name("i"))
     .output[Int]
 
   val add = Method("add")
