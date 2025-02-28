@@ -24,20 +24,20 @@ extension [F[_]](backend: ClientBackend[F])
 
 case class Instruments[F[_]](
     tracer: Tracer[F],
-    batchNumber: Counter[F, Long],
+    batchCount: Counter[F, Long],
     batchDuration: Histogram[F, Long],
-    requests: Counter[F, Long]
+    requestCount: Counter[F, Long]
 ):
   def recordBatch(using Applicative[F]): Resource[F, Unit] =
     batchDuration
       .recordDuration(TimeUnit.MILLISECONDS)
       .onFinalizeCase:
         case ExitCase.Succeeded  =>
-          batchNumber.inc(Attribute("status", "success"))
+          batchCount.inc(Attribute("status", "success"))
         case ExitCase.Errored(e) =>
-          batchNumber.inc(Attribute("status", "error"), Attribute("error.class", e.getClass.getName))
+          batchCount.inc(Attribute("status", "error"), Attribute("error.class", e.getClass.getName))
         case ExitCase.Canceled   =>
-          batchNumber.inc(Attribute("status", "canceled"))
+          batchCount.inc(Attribute("status", "canceled"))
 
 object Instruments:
 
@@ -45,11 +45,10 @@ object Instruments:
 
   def init[F[_]: Tracer: Meter: Applicative]: F[Instruments[F]] =
     (
-      Tracer[F].pure,
       Meter[F].counter[Long]("orbit.client.batch.number").create,
       Meter[F].histogram[Long]("orbit.client.batch.duration").create,
       Meter[F].counter[Long]("orbit.client.request.number").create
-    ).mapN(Instruments.apply)
+    ).mapN(Instruments(Tracer[F], _, _, _))
 
 def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F], shortPrint: ShortPrint)(using
     MonadCancel[F, Throwable]
@@ -79,13 +78,13 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   def requestEventAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
       Attribute("method", req.method),
-      Attribute("params", req.params.map(_.foldWith(shortPrint)).mkString("[", ", ", "]"))
+      Attribute("params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
     )
 
   def successEventAttributes(res: Response.Success): Vector[Attribute[?]] =
     Vector(
       Attribute("success", true),
-      Attribute("result", res.result.foldWith(shortPrint))
+      Attribute("result", shortPrint(res.result))
     )
 
   def failureEventAttributes(res: Response.Failure): Vector[Attribute[?]] =
@@ -107,9 +106,12 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       instruments.recordBatch.surround {
         inner.sendBatch(batch).flatTap { responses =>
           responses.traverse_ { res =>
-            val metricsAttrs = requestEventAttributes(requests(res.id)) ++ responseEventAttributes(res)
-            val eventAttrs   = requestMetricsAttributes(requests(res.id)) ++ responseMetricsAttributes(res)
-            instruments.requests.inc(metricsAttrs) *> span.addEvent("orbit.client.exchange", eventAttrs)
+            val req = requests(res.id)
+
+            val metricsAttrs = requestEventAttributes(req) ++ responseEventAttributes(res)
+            val eventAttrs   = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+
+            instruments.requestCount.inc(metricsAttrs) *> span.addEvent("orbit.client.exchange", eventAttrs)
           }
 
         }

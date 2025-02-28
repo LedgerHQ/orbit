@@ -11,3 +11,5 @@ final case class ShortPrint(maxLength: Int) extends Json.Folder[String]:
     else value
   def onArray(value: Vector[Json]): String = "<array>"
   def onObject(value: JsonObject): String  = "<object>"
+
+  def apply(json: Json): String = json.foldWith(this)
