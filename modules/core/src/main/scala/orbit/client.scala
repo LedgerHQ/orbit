@@ -16,12 +16,9 @@ object ClientBackend:
     batch => service.handleBatch(batch)
 
   def withMaxBatchSize[F[_]](size: Int)(inner: ClientBackend[F])(using Applicative[F]): ClientBackend[F] =
-    new ClientBackend[F]:
-      def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
-        batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
+    batch => batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
-
   def sendEither[O](call: Call[O])(using Applicative[F]): F[Either[Throwable, O]] =
     val batch = call.encodeBatch.runA(0).value
 

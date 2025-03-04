@@ -13,9 +13,7 @@ import org.http4s.client.dsl.Http4sClientDsl
 object Http4sClientBackend:
 
   def apply[F[_]: Concurrent](client: Http4sClient[F], uri: Uri): ClientBackend[F] =
-    new ClientBackend[F]:
-      val dsl = Http4sClientDsl[F]
-      import dsl.*
+    val dsl = Http4sClientDsl[F]
+    import dsl.*
 
-      def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
-        client.fetchAs(POST(batch, uri))
+    batch => client.fetchAs(POST(batch, uri))
