@@ -20,17 +20,27 @@ inThisBuild(
   )
 )
 
-lazy val cats                  = "org.typelevel" %% "cats-core"           % "2.13.0"
-lazy val circe                 = "io.circe"      %% "circe-core"          % "0.14.10"
-lazy val `http4s-circe`        = "org.http4s"    %% "http4s-circe"        % "0.23.30"
-lazy val `http4s-client`       = "org.http4s"    %% "http4s-client"       % "0.23.30"
-lazy val `http4s-ember-client` = "org.http4s"    %% "http4s-ember-client" % "0.23.30"
-lazy val `http4s-server`       = "org.http4s"    %% "http4s-server"       % "0.23.30"
-lazy val munit                 = "org.scalameta" %% "munit"               % "1.1.0"
-lazy val `munit-cats-effect`   = "org.typelevel" %% "munit-cats-effect"   % "2.0.0"
+lazy val cats  = "org.typelevel" %% "cats-core"  % "2.13.0"
+lazy val circe = "io.circe"      %% "circe-core" % "0.14.10"
+
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
-lazy val `slf4j-simple`        = "org.slf4j"      % "slf4j-simple"        % "2.0.16"
-lazy val `otel4s-core`         = "org.typelevel" %% "otel4s-core"         % "0.11.2"
+
+lazy val `http4s-version` = "0.23.30"
+
+lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % `http4s-version`
+lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s-version`
+lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s-version`
+lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
+
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
+lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.0.0"
+
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.16"
+
+lazy val `otel4s-version` = "0.11.2"
+
+lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"        % `otel4s-version`
+lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4s-version`
 
 lazy val root = project
   .in(file("."))
@@ -49,7 +59,9 @@ lazy val `orbit-http4s` = project
 lazy val `orbit-otel4s` = project
   .in(file("modules/otel4s"))
   .dependsOn(`orbit-core`)
-  .settings(libraryDependencies ++= Seq(`otel4s-core`))
+  .settings(
+    libraryDependencies ++= Seq(`otel4s-core`, `munit` % Test, `munit-cats-effect` % Test, `otel4s-sdk-testkit` % Test)
+  )
 
 lazy val `orbit-it` = project
   .in(file("tests/it"))
