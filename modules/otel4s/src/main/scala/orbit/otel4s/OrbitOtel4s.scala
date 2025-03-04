@@ -43,12 +43,25 @@ object Instruments:
 
   def apply[F[_]](using F: Instruments[F]): Instruments[F] = F
 
-  def init[F[_]: Tracer: Meter: Applicative]: F[Instruments[F]] =
-    (
-      Meter[F].counter[Long]("orbit.client.batch.number").create,
-      Meter[F].histogram[Long]("orbit.client.batch.duration").create,
-      Meter[F].counter[Long]("orbit.client.request.number").create
-    ).mapN(Instruments(Tracer[F], _, _, _))
+  def init[F[_]](prefix: String = "")(using Tracer[F], Meter[F], Applicative[F]): F[Instruments[F]] =
+    // for units conventions, see https://opentelemetry.io/docs/specs/semconv/general/metrics/#instrument-units
+
+    val batchNumber = Meter[F]
+      .counter[Long](s"$prefix.orbit.client.batch.number")
+      .withDescription("Number of network round trips (batches made by the client)")
+      .withUnit("{batch}")
+
+    val batchDuration = Meter[F]
+      .histogram[Long](s"$prefix.orbit.client.batch.duration")
+      .withDescription("Histogram of network round trips")
+      .withUnit("ms")
+
+    val requestNumber = Meter[F]
+      .counter[Long](s"$prefix.orbit.client.request.number")
+      .withDescription("Number of requests made by the client across all batches")
+      .withUnit("{request}")
+
+    (batchNumber.create, batchDuration.create, requestNumber.create).mapN(Instruments(Tracer[F], _, _, _))
 
 def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F], shortPrint: ShortPrint)(using
     MonadCancel[F, Throwable]
@@ -111,7 +124,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
             val metricsAttrs = requestEventAttributes(req) ++ responseEventAttributes(res)
             val eventAttrs   = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
 
-            instruments.requestCount.inc(metricsAttrs) *> span.addEvent("orbit.client.exchange", eventAttrs)
+            instruments.requestCount.inc(metricsAttrs) *>
+              span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
           }
 
         }
