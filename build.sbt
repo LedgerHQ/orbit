@@ -20,8 +20,9 @@ inThisBuild(
   )
 )
 
-lazy val cats  = "org.typelevel" %% "cats-core"  % "2.13.0"
-lazy val circe = "io.circe"      %% "circe-core" % "0.14.10"
+lazy val cats            = "org.typelevel" %% "cats-core"     % "2.13.0"
+lazy val circe           = "io.circe"      %% "circe-core"    % "0.14.10"
+lazy val `circe-literal` = "io.circe"      %% "circe-literal" % "0.14.10"
 
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
 
@@ -36,6 +37,13 @@ lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.0.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.16"
+
+lazy val `fs2-data-version`             = "1.11.2"
+lazy val `http4s-fs2-data-json-version` = "0.4.0"
+
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % `fs2-data-version`
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % `fs2-data-version`
+lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % `http4s-fs2-data-json-version`
 
 lazy val `otel4s-version` = "0.11.2"
 
@@ -54,7 +62,30 @@ lazy val `orbit-core` = project
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))
   .dependsOn(`orbit-core`)
-  .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-server`, `http4s-circe`))
+  .settings(
+    libraryDependencies ++= Seq(
+      `http4s-client`,
+      `http4s-server`,
+      `http4s-circe`,
+      `munit`             % Test,
+      `munit-cats-effect` % Test,
+      `circe-literal`     % Test
+    )
+  )
+
+lazy val `orbit-fs2-data` = project
+  .in(file("modules/fs2-data"))
+  .dependsOn(`orbit-core`, `orbit-http4s`)
+  .settings(
+    libraryDependencies ++= Seq(
+      `fs2-data-json-circe`,
+      `fs2-data-json-interpolators`,
+      `http4s-fs2-data-json`,
+      `munit`             % Test,
+      `munit-cats-effect` % Test,
+      `circe-literal`     % Test
+    )
+  )
 
 lazy val `orbit-otel4s` = project
   .in(file("modules/otel4s"))
