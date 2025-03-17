@@ -53,7 +53,7 @@ lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4
 lazy val root = project
   .in(file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
-  .aggregate(`orbit-core`, `orbit-http4s`, `orbit-it`)
+  .aggregate(`orbit-core`, `orbit-http4s`, `orbit-fs2-data`, `orbit-otel4s`, `orbit-it`)
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
