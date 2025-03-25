@@ -23,7 +23,7 @@ inThisBuild(
 lazy val cats  = "org.typelevel" %% "cats-core"  % "2.13.0"
 lazy val circe = "io.circe"      %% "circe-core" % "0.14.10"
 
-lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
+lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.0"
 
 lazy val `http4s-version` = "0.23.30"
 
