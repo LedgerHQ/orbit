@@ -14,14 +14,14 @@ inThisBuild(
     dynverSeparator                        := "-",
     scalafmtAll                            := true,
     scalafmtOnCompile                      := true,
-    scalaVersion                           := "3.6.3",
+    scalaVersion                           := "3.6.4",
     Compile / doc / sources                := Seq.empty,
     Compile / packageDoc / publishArtifact := false
   )
 )
 
 lazy val cats  = "org.typelevel" %% "cats-core"  % "2.13.0"
-lazy val circe = "io.circe"      %% "circe-core" % "0.14.10"
+lazy val circe = "io.circe"      %% "circe-core" % "0.14.12"
 
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.5.7"
 
@@ -35,7 +35,7 @@ lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s
 lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.0.0"
 
-lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.16"
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
 
 lazy val `otel4s-version` = "0.11.2"
 
