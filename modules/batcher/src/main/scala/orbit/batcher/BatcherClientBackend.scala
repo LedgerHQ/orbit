@@ -1,12 +1,12 @@
 package orbit.batcher
 
-import cats.{Functor, Parallel}
+import cats.Functor
 import cats.effect.{Async, Resource}
 import orbit.client.ClientBackend
 import com.filippodeluca.batcher.Batcher
 import orbit.{Request, Response}
 import cats.syntax.functor.*
-import cats.syntax.parallel.*
+import cats.syntax.traverse.*
 
 import scala.concurrent.duration.*
 import scala.language.postfixOps
@@ -31,14 +31,14 @@ object BatcherClientBackend:
     * @return
     *   Orbit backend
     */
-  def apply[F[_]: { Async, Parallel }](
+  def apply[F[_]: Async](
       maxConcurrency: Int = Int.MaxValue,
       maxBatchSize: Int = 8,
       linger: FiniteDuration = 1 second
   )(backend: ClientBackend[F]): Resource[F, ClientBackend[F]] =
     Batcher
       .resource(maxConcurrency, maxBatchSize, linger)(IndexedSeqClientBackend(backend).sendBatch)
-      .map(batcher => _.parTraverse(batcher.apply))
+      .map(batcher => _.traverse(batcher.apply))
 
   private final case class IndexedSeqClientBackend[F[_]: Functor](backend: ClientBackend[F]):
     def sendBatch(batch: IndexedSeq[Request]): F[IndexedSeq[Response]] =
