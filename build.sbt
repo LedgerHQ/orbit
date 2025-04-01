@@ -33,7 +33,7 @@ lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
 
 lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
-lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.0.0"
+lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
 
