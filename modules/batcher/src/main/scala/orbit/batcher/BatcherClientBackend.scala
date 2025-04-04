@@ -1,0 +1,81 @@
+package orbit.batcher
+
+import cats.effect.{Async, Resource}
+import orbit.client.ClientBackend
+import orbit.{Request, Response}
+import cats.syntax.functor.*
+import cats.syntax.traverse.*
+
+import scala.concurrent.duration.*
+import scala.language.postfixOps
+import fs2.concurrent.Channel
+import fs2.Pipe
+import cats.syntax.all.*
+import cats.effect.syntax.all.*
+import cats.effect.*
+import orbit.batcher.BatcherClientBackend.Settings.default
+
+object BatcherClientBackend:
+
+  /** Build an orbit client backend that automatically batches requests.
+    *
+    * Beware of the implications of using this backend:
+    *   - call batches are reorganized and might actually be resulting in smaller batches depending on settings
+    *   - under low pressure, latency will be `maxWaitTime + API latency`: this is best suited for background tasks
+    *   - requests from call batches will be mixed together regardless of the method called
+    *
+    * @param settings
+    *   see [[Settings]]
+    * @param backend
+    *   wrapped backend
+    * @return
+    *   Orbit backend
+    */
+  def apply[F[_]: Async](settings: Settings = default)(backend: ClientBackend[F]): Resource[F, ClientBackend[F]] =
+
+    val consume: Pipe[F, Msg[F], Unit] =
+      _.groupWithin(settings.maxBatchSize, settings.maxWaitTime)
+        .map(chunk => chunk.zipWithIndex.toList.map((msg, i) => (msg.req.copy(id = i), msg.reply, msg.req.id)).unzip3)
+        .parEvalMap(settings.maxConcurrency) { (requests, replies, originalIds) =>
+          backend
+            .sendBatch(requests.toVector)
+            .redeemWith(
+              recover = error => replies.traverse_(_.complete(error.asLeft)),
+              bind = _.traverse_ {
+                case r: Response.Success => replies(r.id).complete(r.copy(id = originalIds(r.id)).asRight)
+                case r: Response.Failure => replies(r.id).complete(r.copy(id = originalIds(r.id)).asRight)
+              }
+            )
+        }
+
+    Channel.bounded[F, Msg[F]](settings.maxQueueSize).toResource.flatMap { channel =>
+      channel.stream.through(consume).compile.drain.background.as { batch =>
+        batch
+          .traverse(req => Msg.make(req).flatTap(channel.send))
+          .flatMap(_.traverse(_.reply.get.rethrow))
+      }
+    }
+
+  /** [[BatcherClientBackend]] configuration.
+    *
+    * @param maxWaitTime
+    *   maximum time to wait for a batch to be filled before sending it
+    * @param maxBatchSize
+    *   maximum number of requests per batch (watch out for the maximum response size of the JSON-RPC API)
+    * @param maxQueueSize
+    *   maximum number of pending requests before submission is blocking
+    * @param maxConcurrency
+    *   maximum number of concurrent requests running at the same time
+    */
+  final case class Settings(
+      maxWaitTime: FiniteDuration = 1 second,
+      maxBatchSize: Int = 8,
+      maxQueueSize: Int = 1024,
+      maxConcurrency: Int = Int.MaxValue
+  )
+  object Settings:
+    val default: Settings = Settings()
+
+  private final case class Msg[F[_]](req: Request, reply: Deferred[F, Either[Throwable, Response]])
+  private object Msg:
+    def make[F[_]: Concurrent](req: Request): F[Msg[F]] = Deferred[F, Either[Throwable, Response]].map(Msg(req, _))

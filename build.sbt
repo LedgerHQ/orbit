@@ -20,10 +20,13 @@ inThisBuild(
   )
 )
 
-lazy val cats  = "org.typelevel" %% "cats-core"  % "2.13.0"
-lazy val circe = "io.circe"      %% "circe-core" % "0.14.12"
-
+lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.0"
+
+lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.0"
+
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.12"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.12"
 
 lazy val `http4s-version` = "0.23.30"
 
@@ -37,7 +40,7 @@ lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.0.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
 
-lazy val `otel4s-version` = "0.11.2"
+lazy val `otel4s-version` = "0.12.0"
 
 lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"        % `otel4s-version`
 lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4s-version`
@@ -45,7 +48,7 @@ lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4
 lazy val root = project
   .in(file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
-  .aggregate(`orbit-core`, `orbit-http4s`, `orbit-it`)
+  .aggregate(`orbit-core`, `orbit-http4s`, `orbit-otel4s`, `orbit-batcher`, `orbit-it`)
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
@@ -54,13 +57,34 @@ lazy val `orbit-core` = project
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))
   .dependsOn(`orbit-core`)
-  .settings(libraryDependencies ++= Seq(`http4s-client`, `http4s-server`, `http4s-circe`))
+  .settings(
+    libraryDependencies ++= Seq(
+      `http4s-client`,
+      `http4s-server`,
+      `http4s-circe`,
+      `munit`             % Test,
+      `munit-cats-effect` % Test,
+      `circe-literal`     % Test
+    )
+  )
 
 lazy val `orbit-otel4s` = project
   .in(file("modules/otel4s"))
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(`otel4s-core`, `munit` % Test, `munit-cats-effect` % Test, `otel4s-sdk-testkit` % Test)
+  )
+
+lazy val `orbit-batcher` = project
+  .in(file("modules/batcher"))
+  .dependsOn(`orbit-core`)
+  .settings(
+    libraryDependencies ++= Seq(
+      `fs2`,
+      `munit`               % Test,
+      `munit-cats-effect`   % Test,
+      `cats-effect-testkit` % Test
+    )
   )
 
 lazy val `orbit-it` = project
