@@ -23,20 +23,14 @@ inThisBuild(
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.0"
 
-lazy val circe           = "io.circe"      %% "circe-core"    % "0.14.10"
-lazy val `circe-literal` = "io.circe"      %% "circe-literal" % "0.14.10"
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.12"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.12"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.0"
 
-lazy val `fs2-data-version`             = "1.11.2"
-lazy val `http4s-fs2-data-json-version` = "0.4.0"
-
-lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % `fs2-data-version`
-lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % `fs2-data-version`
-lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % `http4s-fs2-data-json-version`
-
-lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.12"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.12"
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.11.2"
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.11.2"
+lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
 lazy val `http4s-version` = "0.23.30"
 
