@@ -44,7 +44,7 @@ lazy val `otel4s-version` = "0.12.0"
 lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"        % `otel4s-version`
 lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4s-version`
 
-lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.1"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
