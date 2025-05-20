@@ -68,13 +68,18 @@ object BatcherClientBackend:
     *   maximum number of concurrent requests running at the same time
     */
   final case class Settings(
-      maxWaitTime: FiniteDuration = 1 second,
-      maxBatchSize: Int = 8,
-      maxQueueSize: Int = 1024,
-      maxConcurrency: Int = Int.MaxValue
+      maxWaitTime: FiniteDuration,
+      maxBatchSize: Int,
+      maxQueueSize: Int,
+      maxConcurrency: Int
   )
   object Settings:
-    val default: Settings = Settings()
+    val default: Settings = Settings(
+      maxWaitTime = 1.second,
+      maxBatchSize = 8,
+      maxQueueSize = 1024,
+      maxConcurrency = Int.MaxValue
+    )
 
   private final case class Msg[F[_]](req: Request, reply: Deferred[F, Either[Throwable, Response]])
   private object Msg:

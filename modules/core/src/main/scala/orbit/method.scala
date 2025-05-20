@@ -7,23 +7,22 @@ import io.circe.syntax.*
 import cats.syntax.all.*
 import cats.Applicative
 
-final case class Method[Input <: Tuple, Error, Output](
-    name: String,
-    params: Vector[Param[?]]
-) {
+sealed trait Method[In <: Tuple, Err, Out] {
+  def name: String
+  def params: Vector[Param[?]]
 
   protected def __call(
-      input: Input
-  )(using ParamEncoder[Input], Decoder[Error], Decoder[Output]): Call[Either[Call.Failure[Error], Output]] =
+      input: In
+  )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
     Call.Single(name, input.encodeParams)
 
   def handle[F[_]: Applicative](
-      f: Input => F[Either[Call.Failure[Error], Output]]
-  )(using ParamDecoder[Input], Encoder[Error], Encoder[Output]): server.MethodHandle[F] =
+      f: In => F[Either[Call.Failure[Err], Out]]
+  )(using ParamDecoder[In], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
     server.MethodHandle(
       this,
       request =>
-        request.params.decodeParams[Input] match
+        request.params.decodeParams[In] match
           case Right(input) =>
             f(input).map:
               case Right(success) => Response.Success(request.id, success.asJson)
@@ -32,34 +31,51 @@ final case class Method[Input <: Tuple, Error, Output](
             val data = FailureData(-32602, s"Invalid params: ${error.message}", None)
             Response.Failure(request.id, data).pure
     )
-
-  def param[I](param: Param[I]): Method[Tuple.Append[Input, I], Error, Output] =
-    copy(params = params.appended(param))
-
-  def output[O]: Method[Input, Error, O] = copy()
-  def error[E]: Method[Input, E, Output] = copy()
 }
 
 object Method {
-  def apply(name: String): Method[EmptyTuple, Json, Json] =
-    Method(name, Vector.empty)
+  def apply(name: String): NoParams[Json, Json] =
+    NoParams(name)
 
-  extension [E, O](method: Method[EmptyTuple, E, O])
-    def call(using Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
-      method.__call(EmptyTuple)
+  case class NoParams[Err, Out](name: String) extends Method[EmptyTuple, Err, Out]:
+    def params: Vector[Param[?]] = Vector.empty
 
-  extension [I, E, O](method: Method[I *: EmptyTuple, E, O])
-    def call(input: I)(using ParamEncoder[I *: EmptyTuple], Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
-      method.__call(input *: EmptyTuple)
+    def output[O]: NoParams[Err, O] = copy()
+    def error[E]: NoParams[E, Out]  = copy()
 
-  extension [I <: Tuple, O, E](method: Method[I, E, O])
-    def call(input: I)(using ParamEncoder[I], Decoder[E], Decoder[O]): Call[Either[Call.Failure[E], O]] =
-      method.__call(input)
+    def param[I](param: Param[I]): OneParam[I, Err, Out] =
+      OneParam(name, param)
+
+    def call(using Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
+      __call(EmptyTuple)
+
+  case class OneParam[In, Err, Out](name: String, param: Param[?]) extends Method[In *: EmptyTuple, Err, Out]:
+    def params: Vector[Param[?]] = Vector(param)
+
+    def output[O]: OneParam[In, Err, O] = copy()
+    def error[E]: OneParam[In, E, Out]  = copy()
+
+    def param[I](next: Param[I]): WithParams[In *: I *: EmptyTuple, Err, Out] =
+      WithParams(name, Vector(param, next))
+
+    def call(input: In)(using Encoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
+      __call(input *: EmptyTuple)
+
+  case class WithParams[In <: Tuple, Err, Out](name: String, params: Vector[Param[?]]) extends Method[In, Err, Out]:
+    def output[O]: WithParams[In, Err, O] = copy()
+    def error[E]: WithParams[In, E, Out]  = copy()
+
+    def call(
+        input: In
+    )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
+      __call(input)
+
+    def param[I](param: Param[I]): Method[Tuple.Append[In, I], Err, Out] =
+      copy(params = params.appended(param))
 
 }
 
 final case class Param[I](
-    encoder: Encoder[I],
     name: Option[String],
     description: Option[String]
 ) {
@@ -70,5 +86,5 @@ final case class Param[I](
 }
 
 object Param {
-  def apply[I](using Encoder[I]): Param[I] = Param(Encoder[I], None, None)
+  def apply[I]: Param[I] = Param(None, None)
 }
