@@ -51,7 +51,7 @@ object fs2data:
   object unwrap:
 
     def asArray[F[_]: Concurrent]: Pipe[F, Token, JsonStream[F]] =
-      _.through(filter.raw(jsonpath"$$[*]", maxNest = 0))
+      _.through(filter.unsafeRaw(jsonpath"$$[*]", maxNest = 0))
 
     def asObject[F[_]: Concurrent]: Pipe[F, Token, (String, JsonStream[F])] =
 
