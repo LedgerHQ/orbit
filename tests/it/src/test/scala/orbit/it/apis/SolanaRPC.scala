@@ -8,7 +8,7 @@ object SolanaRPC:
 
   val uri = uri"https://solana.coin.ledger.com"
 
-  val getBlockHeight: Method[Config *: EmptyTuple, Json, Long] =
+  val getBlockHeight: Method.OneParam[Config, Json, Long] =
     Method("getBlockHeight")
       .param(Param[Config].name("config").description("Request configuration object"))
       .output[Long]

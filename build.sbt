@@ -23,13 +23,13 @@ inThisBuild(
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.1"
 
-lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.12"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.12"
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.13"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.13"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.0"
 
-lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.11.2"
-lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.11.2"
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.11.3"
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.11.3"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
 lazy val `http4s-version` = "0.23.30"
@@ -44,7 +44,7 @@ lazy val `otel4s-version` = "0.12.0"
 lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"        % `otel4s-version`
 lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4s-version`
 
-lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.0"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.1"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
