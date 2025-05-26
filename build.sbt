@@ -28,8 +28,8 @@ lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.13"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.0"
 
-lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.11.3"
-lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.11.3"
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.12.0"
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.12.0"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
 lazy val `http4s-version` = "0.23.30"
