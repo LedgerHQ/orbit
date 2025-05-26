@@ -24,11 +24,18 @@ trait TestApi {
     .param(Param[Int])
     .output[Int]
 
+  val min3 = Method("min3")
+    .param(Param[Int])
+    .param(Param[Int])
+    .param(Param[Int])
+    .output[Int]
+
   val router = MethodRouter[Id]
     .add(constZero.handle(_ => Right(0)))
     .add(increment.handle(i => Right(i.head + 1)))
     .add(add.handle((a, b) => Right(a + b)))
     .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))
+    .add(min3.handle((a, b, c) => Right(a.min(b).min(c))))
 
   def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
     val random = Random(seed)

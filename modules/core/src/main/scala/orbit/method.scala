@@ -70,7 +70,7 @@ object Method {
     )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
       __call(input)
 
-    def param[I](param: Param[I]): Method[Tuple.Append[In, I], Err, Out] =
+    def param[I](param: Param[I]): WithParams[Tuple.Append[In, I], Err, Out] =
       copy(params = params.appended(param))
 
 }
