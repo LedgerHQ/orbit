@@ -37,4 +37,12 @@ class CallTest extends munit.FunSuite, TestApi {
       Right((2 to 11).toList)
     )
   }
+
+  test("batch using Call.batch") {
+    val batch = Call.batch((1 to 10).toList.map(increment.call(_).rethrow))
+    assertEquals(
+      client.sendEither(batch),
+      Right((2 to 11).toList)
+    )
+  }
 }
