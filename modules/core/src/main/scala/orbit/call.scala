@@ -82,6 +82,17 @@ object Call {
 
   }
 
+  final case class Batch[M[_]: Traverse, O](calls: M[Call[O]]) extends Call[M[O]] {
+    def encodeBatch: EncodeT[Vector[Request]] =
+      calls.foldMapM(_.encodeBatch)
+
+    def decodeBatch(response: Map[Int, Response]): DecodeT[M[O]] =
+      calls.traverse(_.decodeBatch(response))
+  }
+
+  def batch[M[_]: Traverse, O](calls: M[Call[O]]): Call[M[O]] =
+    Batch(calls)
+
   extension [E <: Throwable, O](call: Call[Either[E, O]])
     def rethrow: Call[O] = Call.Rethrow(call)
 

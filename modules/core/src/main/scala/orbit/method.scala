@@ -11,11 +11,6 @@ sealed trait Method[In <: Tuple, Err, Out] {
   def name: String
   def params: Vector[Param[?]]
 
-  protected def __call(
-      input: In
-  )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-    Call.Single(name, input.encodeParams)
-
   def handle[F[_]: Applicative](
       f: In => F[Either[Call.Failure[Err], Out]]
   )(using ParamDecoder[In], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
@@ -47,7 +42,7 @@ object Method {
       OneParam(name, param)
 
     def call(using Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      __call(EmptyTuple)
+      Call.Single(name, Vector.empty)
 
   case class OneParam[In, Err, Out](name: String, param: Param[?]) extends Method[In *: EmptyTuple, Err, Out]:
     def params: Vector[Param[?]] = Vector(param)
@@ -59,7 +54,7 @@ object Method {
       WithParams(name, Vector(param, next))
 
     def call(input: In)(using Encoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      __call(input *: EmptyTuple)
+      Call.Single(name, Vector(input.asJson))
 
   case class WithParams[In <: Tuple, Err, Out](name: String, params: Vector[Param[?]]) extends Method[In, Err, Out]:
     def output[O]: WithParams[In, Err, O] = copy()
@@ -68,7 +63,7 @@ object Method {
     def call(
         input: In
     )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      __call(input)
+      Call.Single(name, input.encodeParams)
 
     def param[I](param: Param[I]): WithParams[Tuple.Append[In, I], Err, Out] =
       copy(params = params.appended(param))
