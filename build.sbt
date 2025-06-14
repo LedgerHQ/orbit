@@ -23,8 +23,8 @@ inThisBuild(
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.1"
 
-lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.13"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.13"
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.14"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.14"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.0"
 
