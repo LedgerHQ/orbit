@@ -35,10 +35,10 @@ object BatcherClientBackend:
 
     val consume: Pipe[F, Msg[F], Unit] =
       _.groupWithin(settings.maxBatchSize, settings.maxWaitTime)
-        .map(chunk => chunk.zipWithIndex.toList.map((msg, i) => (msg.req.copy(id = i), msg.reply, msg.req.id)).unzip3)
+        .map(chunk => chunk.zipWithIndex.toVector.map((msg, i) => (msg.req.copy(id = i), msg.reply, msg.req.id)).unzip3)
         .parEvalMap(settings.maxConcurrency) { (requests, replies, originalIds) =>
           backend
-            .sendBatch(requests.toVector)
+            .sendBatch(requests)
             .redeemWith(
               recover = error => replies.traverse_(_.complete(error.asLeft)),
               bind = _.traverse_ {
