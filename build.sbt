@@ -49,6 +49,9 @@ lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
 
+lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.36"
+lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.36"
+
 lazy val root = project
   .in(file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
@@ -117,4 +120,11 @@ lazy val `orbit-it` = project
       `http4s-ember-client` % Test,
       `slf4j-simple`        % Test
     )
+  )
+
+lazy val `orbit-bench` = (project in file("modules/bench"))
+  .dependsOn(`orbit-core`)
+  .enablePlugins(JmhPlugin)
+  .settings(
+    libraryDependencies ++= Seq(`jmh-core`, `jmh-annotations`)
   )
