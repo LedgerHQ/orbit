@@ -34,6 +34,14 @@ object Call {
       fa.decodeBatch(response).map(f)
   }
 
+  final case class FMap2[A, B, C](fa: Call[A], fb: Call[B], f: (A, B) => C) extends Call[C] {
+    def encodeBatch: EncodeT[Vector[Request]] =
+      (fa.encodeBatch, fb.encodeBatch).mapN(_ ++ _)
+
+    def decodeBatch(response: Map[Int, Response]): DecodeT[C] =
+      (fa.decodeBatch(response), fb.decodeBatch(response)).mapN(f)
+  }
+
   final case class Ap[A, B](ff: Call[A => B], fa: Call[A]) extends Call[B] {
     def encodeBatch: EncodeT[Vector[orbit.Request]] =
       (ff.encodeBatch, fa.encodeBatch).mapN(_ ++ _)
@@ -108,6 +116,8 @@ given Applicative[Call] = new Applicative[Call] {
   override def pure[A](x: A): Call[A] = Call.Pure(x)
 
   override def map[A, B](fa: Call[A])(f: A => B): Call[B] = Call.FMap(fa, f)
+
+  override def map2[A, B, Z](fa: Call[A], fb: Call[B])(f: (A, B) => Z): Call[Z] = Call.FMap2(fa, fb, f)
 
   override def ap[A, B](ff: Call[A => B])(fa: Call[A]): Call[B] = Call.Ap(ff, fa)
 
