@@ -129,8 +129,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
           responses.traverse_ { res =>
             val req = requests(res.id)
 
-            val metricsAttrs = requestEventAttributes(req) ++ responseEventAttributes(res)
-            val eventAttrs   = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+            val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+            val eventAttrs   = requestEventAttributes(req) ++ responseEventAttributes(res)
 
             instruments.requestCount.inc(metricsAttrs) *>
               span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
