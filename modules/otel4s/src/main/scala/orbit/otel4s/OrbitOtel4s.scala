@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 import cats.effect.kernel.Resource.ExitCase
 import org.typelevel.otel4s.trace.Tracer
 import org.typelevel.otel4s.semconv.experimental.attributes.RpcExperimentalAttributes.*
-import org.typelevel.otel4s.semconv.experimental.attributes.*
+import org.typelevel.otel4s.semconv.attributes.OtelAttributes.*
 import org.typelevel.otel4s.Attribute
 
 import org.typelevel.otel4s.metrics.Meter
@@ -69,14 +69,11 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
     MonadCancel[F, Throwable]
 ): ClientBackend[F] =
 
-  // see https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/
   def requestMetricsAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
-      Attribute(RpcMethod, req.method),
-      Attribute(RpcService, "orbit.client")
+      Attribute("method", req.method)
     )
 
-  // see https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/
   def successMetricsAttributes(res: Response.Success): Vector[Attribute[?]] =
     Vector(
       Attribute("success", true)
@@ -84,9 +81,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def failureMetricsAttributes(res: Response.Failure): Vector[Attribute[?]] =
     Vector(
-      Attribute("error", true),
-      Attribute(RpcJsonrpcErrorCode, res.error.code.toLong),
-      Attribute(RpcJsonrpcErrorMessage, res.error.message)
+      Attribute("success", false),
+      Attribute("error.code", res.error.code.toLong)
     )
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
@@ -107,14 +103,14 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def successEventAttributes(res: Response.Success): Vector[Attribute[?]] =
     Vector(
-      Attribute("success", true),
+      Attribute(OtelStatusCode, OtelStatusCodeValue.Ok.value),
       Attribute("result", shortPrint(res.result))
     )
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def failureEventAttributes(res: Response.Failure): Vector[Attribute[?]] =
     Vector(
-      Attribute("error", true),
+      Attribute(OtelStatusCode, OtelStatusCodeValue.Error.value),
       Attribute(RpcJsonrpcErrorCode, res.error.code.toLong),
       Attribute(RpcJsonrpcErrorMessage, res.error.message)
     ) ++ res.error.data.map(e => Attribute("rpc.jsonrpc.error_data", e.noSpaces))
