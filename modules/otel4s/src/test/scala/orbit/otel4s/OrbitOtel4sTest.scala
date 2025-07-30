@@ -79,7 +79,7 @@ class OrbitOtel4sTest extends CatsEffectSuite {
     calls *> sdk.collectMetrics.map { metrics =>
       assertMetric(
         metrics.find(_.name == "prefix.orbit.client.batch.number").get,
-        TelemetryMetric.SumLong("prefix.orbit.client.batch.number", Vector(1, 1))
+        TelemetryMetric.SumLong("prefix.orbit.client.batch.number", Vector(2))
       )
       assertMetric(
         metrics.find(_.name == "prefix.orbit.client.request.number").get,
