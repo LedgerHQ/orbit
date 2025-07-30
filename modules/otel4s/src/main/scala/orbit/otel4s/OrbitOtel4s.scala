@@ -5,6 +5,8 @@ import org.typelevel.otel4s.metrics.Histogram
 import java.util.concurrent.TimeUnit
 import cats.effect.kernel.Resource.ExitCase
 import org.typelevel.otel4s.trace.Tracer
+import org.typelevel.otel4s.semconv.experimental.attributes.RpcExperimentalAttributes.*
+import org.typelevel.otel4s.semconv.attributes.OtelAttributes.*
 import org.typelevel.otel4s.Attribute
 
 import org.typelevel.otel4s.metrics.Meter
@@ -88,25 +90,30 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       case res: Response.Success => successMetricsAttributes(res)
       case res: Response.Failure => failureMetricsAttributes(res)
 
+  // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def requestEventAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
-      Attribute("method", req.method),
-      Attribute("params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
+      Attribute(RpcSystem, "jsonrpc"),
+      Attribute(RpcMethod, req.method),
+      Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
+      Attribute(RpcMessageId, req.id.toLong),
+      Attribute(RpcJsonrpcVersion, "2.0"),
+      Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
     )
 
   def successEventAttributes(res: Response.Success): Vector[Attribute[?]] =
     Vector(
-      Attribute("success", true),
+      Attribute(OtelStatusCode, OtelStatusCodeValue.Ok.value),
       Attribute("result", shortPrint(res.result))
     )
 
+  // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def failureEventAttributes(res: Response.Failure): Vector[Attribute[?]] =
     Vector(
-      Attribute("success", false),
-      Attribute("error.code", res.error.code.toLong),
-      Attribute("error.message", res.error.message),
-      Attribute("error.data", res.error.data.map(_.noSpaces).getOrElse("<empty>"))
-    )
+      Attribute(OtelStatusCode, OtelStatusCodeValue.Error.value),
+      Attribute(RpcJsonrpcErrorCode, res.error.code.toLong),
+      Attribute(RpcJsonrpcErrorMessage, res.error.message)
+    ) ++ res.error.data.map(e => Attribute("rpc.jsonrpc.error_data", e.noSpaces))
 
   def responseEventAttributes(res: Response): Vector[Attribute[?]] =
     res match
@@ -121,8 +128,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
           responses.traverse_ { res =>
             val req = requests(res.id)
 
-            val metricsAttrs = requestEventAttributes(req) ++ responseEventAttributes(res)
-            val eventAttrs   = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+            val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+            val eventAttrs   = requestEventAttributes(req) ++ responseEventAttributes(res)
 
             instruments.requestCount.inc(metricsAttrs) *>
               span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)

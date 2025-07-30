@@ -68,7 +68,7 @@ class OrbitOtel4sTest extends CatsEffectSuite {
       )
       assertMetric(
         metrics.find(_.name == "prefix.orbit.client.request.number").get,
-        TelemetryMetric.SumLong("prefix.orbit.client.request.number", Vector(1, 1))
+        TelemetryMetric.SumLong("prefix.orbit.client.request.number", Vector(2))
       )
     }
   }
@@ -83,7 +83,7 @@ class OrbitOtel4sTest extends CatsEffectSuite {
       )
       assertMetric(
         metrics.find(_.name == "prefix.orbit.client.request.number").get,
-        TelemetryMetric.SumLong("prefix.orbit.client.request.number", Vector(1, 1))
+        TelemetryMetric.SumLong("prefix.orbit.client.request.number", Vector(2))
       )
     }
   }
