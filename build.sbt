@@ -41,8 +41,9 @@ lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s
 
 lazy val `otel4s-version` = "0.13.1"
 
-lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"        % `otel4s-version`
-lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit" % `otel4s-version`
+lazy val `otel4s-core`        = "org.typelevel" %% "otel4s-core"                 % `otel4s-version`
+lazy val `otel4s-sdk-testkit` = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-version`
+lazy val `otel4s-semconv`     = "org.typelevel" %% "otel4s-semconv-experimental" % `otel4s-version`
 
 lazy val `munit`             = "org.scalameta" %% "munit"             % "1.1.1"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
@@ -93,7 +94,13 @@ lazy val `orbit-otel4s` = project
   .in(file("modules/otel4s"))
   .dependsOn(`orbit-core`)
   .settings(
-    libraryDependencies ++= Seq(`otel4s-core`, `munit` % Test, `munit-cats-effect` % Test, `otel4s-sdk-testkit` % Test)
+    libraryDependencies ++= Seq(
+      `otel4s-core`,
+      `otel4s-semconv`,
+      `munit`              % Test,
+      `munit-cats-effect`  % Test,
+      `otel4s-sdk-testkit` % Test
+    )
   )
 
 lazy val `orbit-batcher` = project

@@ -5,6 +5,8 @@ import org.typelevel.otel4s.metrics.Histogram
 import java.util.concurrent.TimeUnit
 import cats.effect.kernel.Resource.ExitCase
 import org.typelevel.otel4s.trace.Tracer
+import org.typelevel.otel4s.semconv.experimental.attributes.RpcExperimentalAttributes.*
+import org.typelevel.otel4s.semconv.experimental.attributes.*
 import org.typelevel.otel4s.Attribute
 
 import org.typelevel.otel4s.metrics.Meter
@@ -70,8 +72,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   // see https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/
   def requestMetricsAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
-      Attribute("rpc.method", req.method),
-      Attribute("rpc.service", "orbit.client")
+      Attribute(RpcMethod, req.method),
+      Attribute(RpcService, "orbit.client")
     )
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/rpc-metrics/
@@ -83,7 +85,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   def failureMetricsAttributes(res: Response.Failure): Vector[Attribute[?]] =
     Vector(
       Attribute("error", true),
-      Attribute("rpc.jsonrpc.error_code", res.error.code.toLong)
+      Attribute(RpcJsonrpcErrorCode, res.error.code.toLong),
+      Attribute(RpcJsonrpcErrorMessage, res.error.message)
     )
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
@@ -94,11 +97,11 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def requestEventAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
-      Attribute("rpc.system", "jsonrpc"),
-      Attribute("rpc.method", req.method),
-      Attribute("rpc.message.type", "SENT"),
-      Attribute("rpc.jsonrpc.request_id", req.id.toLong),
-      Attribute("rpc.jsonrpc.version", "2.0"),
+      Attribute(RpcSystem, "jsonrpc"),
+      Attribute(RpcMethod, req.method),
+      Attribute(RpcMessageType, "SENT"),
+      Attribute(RpcMessageId, req.id.toLong),
+      Attribute(RpcJsonrpcVersion, "2.0"),
       Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
     )
 
@@ -112,8 +115,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   def failureEventAttributes(res: Response.Failure): Vector[Attribute[?]] =
     Vector(
       Attribute("error", true),
-      Attribute("rpc.jsonrpc.error_code", res.error.code.toLong),
-      Attribute("rpc.jsonrpc.error_message", res.error.message)
+      Attribute(RpcJsonrpcErrorCode, res.error.code.toLong),
+      Attribute(RpcJsonrpcErrorMessage, res.error.message)
     ) ++ res.error.data.map(e => Attribute("rpc.jsonrpc.error_data", e.noSpaces))
 
   def responseEventAttributes(res: Response): Vector[Attribute[?]] =
