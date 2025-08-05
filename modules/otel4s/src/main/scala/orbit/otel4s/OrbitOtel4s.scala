@@ -2,21 +2,21 @@ package orbit.otel4s
 
 import org.typelevel.otel4s.metrics.Counter
 import org.typelevel.otel4s.metrics.Histogram
+
 import java.util.concurrent.TimeUnit
 import cats.effect.kernel.Resource.ExitCase
 import org.typelevel.otel4s.trace.Tracer
 import org.typelevel.otel4s.semconv.experimental.attributes.RpcExperimentalAttributes.*
 import org.typelevel.otel4s.semconv.attributes.OtelAttributes.*
 import org.typelevel.otel4s.Attribute
-
 import org.typelevel.otel4s.metrics.Meter
 import cats.syntax.all.*
-
 import orbit.client.*
 import orbit.*
 import cats.Applicative
 import cats.effect.kernel.Resource
 import cats.effect.kernel.MonadCancel
+import org.typelevel.otel4s.trace.StatusCode
 
 extension [F[_]](backend: ClientBackend[F])
   def instrumented(instruments: Instruments[F], shortPrint: ShortPrint)(using
@@ -124,17 +124,19 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
     val requests = batch.map(req => req.id -> req).toMap
     instruments.tracer.span("orbit.client.sendBatch").use { span =>
       instruments.recordBatch.surround {
-        inner.sendBatch(batch).flatTap { responses =>
-          responses.traverse_ { res =>
-            val req = requests(res.id)
+        inner
+          .sendBatch(batch)
+          .flatTap { responses =>
+            Applicative[F].whenA(responses.forall(_.isInstanceOf[Response.Success]))(span.setStatus(StatusCode.Ok)) >>
+              responses.traverse_ { res =>
+                val req = requests(res.id)
 
-            val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
-            val eventAttrs   = requestEventAttributes(req) ++ responseEventAttributes(res)
+                val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+                val eventAttrs   = requestEventAttributes(req) ++ responseEventAttributes(res)
 
-            instruments.requestCount.inc(metricsAttrs) *>
-              span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
+                instruments.requestCount
+                  .inc(metricsAttrs) >> span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
+              }
           }
-
-        }
       }
     }
