@@ -5,7 +5,6 @@ import io.circe.syntax.*
 import io.circe.Encoder
 import io.circe.Decoder
 import cats.syntax.functor.*
-import io.circe.DecodingFailure
 
 sealed trait Message:
   def id: Int
@@ -30,8 +29,8 @@ object Response:
 
   given Decoder[FailureData] = Decoder.derived
 
-  given Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
-  given Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+  given Decoder[Response.Failure] = Decoder.derived
+  given Decoder[Response.Success] = Decoder.derived
 
   given Encoder[FailureData] = Encoder.AsObject.derived
 
