@@ -9,7 +9,7 @@ import munit.{CatsEffectSuite, Location}
 import orbit.batcher.BatcherClientBackend.Settings
 import orbit.client.{Client, ClientBackend}
 import orbit.server.{MethodRouter, Service}
-import orbit.{Method, Param, Request, Response, given}
+import orbit.{JRPCVersion, Method, Param, Request, Response, given}
 
 import java.util.UUID
 import scala.util.chaining.*
@@ -75,9 +75,9 @@ class BatcherClientBackendTest extends CatsEffectSuite:
       echo
         .handle { case id *: EmptyTuple => id.asRight.pure[IO] }
         .pipe(MethodRouter[IO].add)
-        .pipe(Service.sequential)
+        .pipe(Service.sequential(_))
         .pipe(_.shuffled(0L)) // JSON-RPC spec allows server to respond in any order
-        .pipe(ClientBackend.fromService)
+        .pipe(ClientBackend.fromService(_))
         .pipe(BatcherClientBackend(settings))
         .map(Client.apply)
         .use(f)
@@ -88,5 +88,6 @@ class BatcherClientBackendTest extends CatsEffectSuite:
     def shuffled(seed: Long): Service[F] =
       val random = scala.util.Random(seed)
       new Service[F]:
+        override given JRPCVersion                                      = service.given_JRPCVersion
         def handleSingle(request: Request): F[Response]                 = service.handleSingle(request)
         def handleBatch(requests: Vector[Request]): F[Vector[Response]] = service.handleBatch(random.shuffle(requests))

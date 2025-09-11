@@ -1,32 +1,50 @@
 package orbit
 
-import io.circe.Json
+import io.circe.{Decoder, DecodingFailure, Encoder, Json}
 import io.circe.syntax.*
-import io.circe.Encoder
-import io.circe.Decoder
+import cats.syntax.either.*
 import cats.syntax.functor.*
-import io.circe.DecodingFailure
+
+enum JRPCVersion(val strValue: String):
+  case V1 extends JRPCVersion("1.0")
+  case V2 extends JRPCVersion("2.0")
+
+object JRPCVersion:
+  given Encoder[JRPCVersion] = Encoder.encodeString.contramap(_.strValue)
+  given Decoder[JRPCVersion] = Decoder.decodeString.emap {
+    case "1.0"   => Right(V1)
+    case "2.0"   => Right(V2)
+    case unknown => Left(s"unknown JRPC version: $unknown")
+  }
 
 sealed trait Message:
   def id: Int
 
-protected def appendRPCVersion[A](encoder: Encoder.AsObject[A]): Encoder.AsObject[A] =
-  val version = "2.0".asJson
-  encoder.mapJsonObject(_.add("jsonrpc", version))
+protected def ensureRPCVersion[A](decoder: Decoder[A])(using expectedVersion: JRPCVersion): Decoder[A] =
+  expectedVersion match
+    case JRPCVersion.V1 => decoder
+    case JRPCVersion.V2 =>
+      Decoder.instance: cursor =>
+        for
+          _     <- cursor
+                     .downField("jsonrpc")
+                     .as[JRPCVersion]
+                     .filterOrElse(_ == JRPCVersion.V2, DecodingFailure("Invalid jsonrpc version", cursor.history))
+          value <- decoder(cursor)
+        yield value
 
-protected def ensureRPCVersion[A](decoder: Decoder[A]): Decoder[A] =
-  Decoder.instance: cursor =>
-    def invalidVersion = DecodingFailure("Invalid jsonrpc version", cursor.history)
-    for
-      _     <- cursor.downField("jsonrpc").as[String].filterOrElse(_ == "2.0", invalidVersion)
-      value <- decoder(cursor)
-    yield value
+protected def appendRPCVersion[A](encoder: Encoder.AsObject[A])(using
+    expectedVersion: JRPCVersion
+): Encoder.AsObject[A] =
+  expectedVersion match
+    case JRPCVersion.V1 => encoder
+    case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", JRPCVersion.V2.asJson))
 
 final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
 
 object Request:
-  given Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
-  given Decoder[Request] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Decoder[Request] = ensureRPCVersion(Decoder.derived)
 
 enum Response extends Message:
   case Success(id: Int, result: Json)
@@ -38,16 +56,16 @@ object Response:
 
   given Decoder[FailureData] = Decoder.derived
 
-  given Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
-  given Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
 
   given Encoder[FailureData] = Encoder.AsObject.derived
 
-  given Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
-  given Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
 
-  given Decoder[Response] = Decoder[Response.Success].widen or Decoder[Response.Failure].widen
+  given (using JRPCVersion): Decoder[Response] = Decoder[Response.Success].widen `or` Decoder[Response.Failure].widen
 
-  given Encoder[Response] = Encoder.instance:
+  given (using JRPCVersion): Encoder[Response] = Encoder.instance:
     case res: Response.Success => res.asJson
     case res: Response.Failure => res.asJson

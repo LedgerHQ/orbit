@@ -1,5 +1,6 @@
 package orbit.fs2.data
 
+import io.circe.syntax.*
 import cats.data.NonEmptyMap
 import cats.effect.*
 import cats.syntax.either.*
@@ -13,7 +14,7 @@ import orbit.Call.Failure
 import orbit.client.Client
 import orbit.fs2.data.Http4sFs2DataClientBackend.Filter
 import orbit.fs2.data.fs2data.*
-import orbit.{Call, Method}
+import orbit.{Call, JRPCVersion, Method}
 import org.http4s
 import org.http4s.circe.*
 import org.http4s.implicits.*
@@ -23,61 +24,61 @@ import scala.util.chaining.*
 class Http4sFs2DataClientBackendTest extends CatsEffectSuite, Assertions, CatsEffectAssertions:
 
   test("no filtering")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Identity(),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
 
   test("per batch filtering - identity")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Batch(identity),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
 
   test("per batch filtering - with jq transformation")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Batch(jq"""[ .[] | { "jsonrpc": .jsonrpc, "id": .id, "result": .result.foo } ]""".asPipe),
     expected = json""""bar"""".asRight
   )
 
   test("per response filtering - identity")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Response(identity),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
 
   test("per response filtering - with jq transformation")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Response(jq"""{ "jsonrpc": .jsonrpc, "id": .id, "result": .result.foo }""".asPipe),
     expected = json""""bar"""".asRight
   )
 
   test("per result filtering - identity")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Result(identity),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
 
   test("per result filtering - with jq transformation")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.Result(jq""".foo""".asPipe),
     expected = json""""bar"""".asRight
   )
 
   test("per method filtering - identity")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.PerMethod(NonEmptyMap.of("test" -> Filter.Identity())),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
 
   test("per method filtering - with jq transformation per result")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.PerMethod(NonEmptyMap.of("test" -> Filter.Result(jq""".foo""".asPipe))),
     expected = json""""bar"""".asRight
   )
 
   test("per method filtering - with no matching filter")(
-    response = json"""[ { "jsonrpc": "2.0", "id": 0, "result": { "foo":  "bar" } } ]""",
+    response = json"""[ { "id": 0, "result": { "foo":  "bar" } } ]""",
     filter = Filter.PerMethod(NonEmptyMap.of("other" -> Filter.Result(jq""".foo""".asPipe))),
     expected = json"""{ "foo":  "bar" }""".asRight
   )
@@ -129,13 +130,21 @@ class Http4sFs2DataClientBackendTest extends CatsEffectSuite, Assertions, CatsEf
       filter: Filter[IO],
       expected: Either[Failure[Json], Json]
   )(using Location): Unit =
-    super.test(name) {
+    test(name, JRPCVersion.V1)(response, filter, expected)
+    test(name, JRPCVersion.V2)(response, filter, expected)
+
+  private def test(name: String, jsonrpc: JRPCVersion)(
+      response: Json,
+      filter: Filter[IO],
+      expected: Either[Failure[Json], Json]
+  )(using Location): Unit =
+    super.test(s"jsonrpc $jsonrpc - $name") {
       http4s
         .Response()
-        .withEntity(response)
+        .withEntity(response.mapArray(_.map(_.deepMerge(Json.obj("jsonrpc" -> jsonrpc.asJson)))))
         .pipe(http4s.HttpApp.pure[IO])
         .pipe(http4s.client.Client.fromHttpApp)
-        .pipe(Http4sFs2DataClientBackend.filtered(_, uri"/")(filter))
+        .pipe(Http4sFs2DataClientBackend.filtered(_, uri"/", jsonrpc)(filter))
         .pipe(Client.apply)
         .send(Method("test").output[Json].call)
         .assertEquals(expected)
