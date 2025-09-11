@@ -50,7 +50,8 @@ object BatcherClientBackend:
 
     Channel.bounded[F, Msg[F]](settings.maxQueueSize).toResource.flatMap { channel =>
       channel.stream.through(consume).compile.drain.background.as {
-        new ClientBackend[F](using settings.jrpcVersion):
+        new ClientBackend[F]:
+          override given JRPCVersion                                          = settings.jrpcVersion
           override def sendBatch(batch: Vector[Request]): F[Vector[Response]] = batch
             .traverse(req => Msg.make(req).flatTap(channel.send))
             .flatMap(_.traverse(_.reply.get.rethrow))
@@ -81,7 +82,7 @@ object BatcherClientBackend:
       maxBatchSize = 8,
       maxQueueSize = 1024,
       maxConcurrency = Int.MaxValue,
-      jrpcVersion = JRPCVersion.`2.0`
+      jrpcVersion = JRPCVersion.V2
     )
 
   private final case class Msg[F[_]](req: Request, reply: Deferred[F, Either[Throwable, Response]])

@@ -26,8 +26,8 @@ class Http4sClientBackendTest extends CatsEffectSuite:
       response: Json,
       expected: Either[Failure[Json], Json]
   )(using Location): Unit =
-    test(name, JRPCVersion.`1.0`)(response, expected)
-    test(name, JRPCVersion.`2.0`)(response, expected)
+    test(name, JRPCVersion.V1)(response, expected)
+    test(name, JRPCVersion.V2)(response, expected)
 
   private def test(name: String, jsonrpc: JRPCVersion)(response: Json, expected: Either[Failure[Json], Json])(using
       Location

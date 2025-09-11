@@ -130,8 +130,8 @@ class Http4sFs2DataClientBackendTest extends CatsEffectSuite, Assertions, CatsEf
       filter: Filter[IO],
       expected: Either[Failure[Json], Json]
   )(using Location): Unit =
-    test(name, JRPCVersion.`1.0`)(response, filter, expected)
-    test(name, JRPCVersion.`2.0`)(response, filter, expected)
+    test(name, JRPCVersion.V1)(response, filter, expected)
+    test(name, JRPCVersion.V2)(response, filter, expected)
 
   private def test(name: String, jsonrpc: JRPCVersion)(
       response: Json,

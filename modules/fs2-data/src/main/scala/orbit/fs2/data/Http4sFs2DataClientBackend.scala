@@ -72,7 +72,8 @@ object Http4sFs2DataClientBackend:
     val dsl = Http4sClientDsl[F]
     import dsl.*
 
-    new ClientBackend[F](using jsonrpc):
+    new ClientBackend[F]:
+      override given JRPCVersion                                          = jsonrpc
       override def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
         client.run(POST(batch, uri)).use { response =>
           response.as[Stream[F, Token]].flatMap {

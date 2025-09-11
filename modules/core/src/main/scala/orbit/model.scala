@@ -4,43 +4,41 @@ import io.circe.{Decoder, DecodingFailure, Encoder, Json}
 import io.circe.syntax.*
 import cats.syntax.either.*
 import cats.syntax.functor.*
-import scala.util.Try
 
 enum JRPCVersion(val strValue: String):
-  case `1.0` extends JRPCVersion("1.0")
-  case `2.0` extends JRPCVersion("2.0")
+  case V1 extends JRPCVersion("1.0")
+  case V2 extends JRPCVersion("2.0")
 
 object JRPCVersion:
   given Encoder[JRPCVersion] = Encoder.encodeString.contramap(_.strValue)
-  given Decoder[JRPCVersion] =
-    Decoder.decodeString.emap(str => Try(JRPCVersion.valueOf(str)).toEither.leftMap(_.getMessage))
+  given Decoder[JRPCVersion] = Decoder.decodeString.emap {
+    case "1.0"   => Right(V1)
+    case "2.0"   => Right(V2)
+    case unknown => Left(s"unknown JRPC version: $unknown")
+  }
 
 sealed trait Message:
   def id: Int
 
 protected def ensureRPCVersion[A](decoder: Decoder[A])(using expectedVersion: JRPCVersion): Decoder[A] =
-  Decoder.instance: cursor =>
-    for
-      _     <- cursor
-                 .downField("jsonrpc")
-                 .as[Option[JRPCVersion]]
-                 .filterOrElse(
-                   {
-                     case Some(version) if expectedVersion == version  => true
-                     case None if expectedVersion == JRPCVersion.`1.0` => true
-                     case _                                            => false
-                   },
-                   DecodingFailure("Invalid jsonrpc version", cursor.history)
-                 )
-      value <- decoder(cursor)
-    yield value
+  expectedVersion match
+    case JRPCVersion.V1 => decoder
+    case JRPCVersion.V2 =>
+      Decoder.instance: cursor =>
+        for
+          _     <- cursor
+                     .downField("jsonrpc")
+                     .as[JRPCVersion]
+                     .filterOrElse(_ == JRPCVersion.V2, DecodingFailure("Invalid jsonrpc version", cursor.history))
+          value <- decoder(cursor)
+        yield value
 
 protected def appendRPCVersion[A](encoder: Encoder.AsObject[A])(using
     expectedVersion: JRPCVersion
 ): Encoder.AsObject[A] =
   expectedVersion match
-    case JRPCVersion.`1.0` => encoder.mapJsonObject(_.add("jsonrpc", "1.0".asJson))
-    case JRPCVersion.`2.0` => encoder.mapJsonObject(_.add("jsonrpc", "2.0".asJson))
+    case JRPCVersion.V1 => encoder
+    case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", JRPCVersion.V2.asJson))
 
 final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
 
