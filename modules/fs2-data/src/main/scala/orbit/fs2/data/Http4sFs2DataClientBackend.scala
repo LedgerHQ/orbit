@@ -3,7 +3,7 @@ package orbit.fs2.data
 import cats.data.NonEmptyMap
 import cats.syntax.flatMap.*
 import cats.effect.Concurrent
-import orbit.{Request, Response}
+import orbit.{JRPCVersion, Request, Response}
 import orbit.client.ClientBackend
 import orbit.fs2.data.filters.*
 import orbit.fs2.data.fs2data.JsonPipe
@@ -30,8 +30,8 @@ object Http4sFs2DataClientBackend:
     * @return
     *   an `orbit` [[ClientBackend]]
     */
-  def apply[F[_]: Concurrent](client: Http4sClient[F], uri: Uri): ClientBackend[F] =
-    filtered(client, uri)(Filter.Identity())
+  def apply[F[_]: Concurrent](client: Http4sClient[F], uri: Uri, jsonrpc: JRPCVersion): ClientBackend[F] =
+    filtered(client, uri, jsonrpc)(Filter.Identity())
 
   /** Build an `http4s` client backend that streaming decodes JSON response using `fs2-data` and runs it through a
     * filtering pipe before deserializing into `circe`'s [[Json]] type.
@@ -47,8 +47,10 @@ object Http4sFs2DataClientBackend:
     * @return
     *   an `orbit` [[ClientBackend]]
     */
-  def filtered[F[_]: Concurrent](client: Http4sClient[F], uri: Uri)(filter: Filter[F]): ClientBackend[F] =
-    filtered(client, uri)(toBatchToPipe(filter))
+  def filtered[F[_]: Concurrent](client: Http4sClient[F], uri: Uri, jsonrpc: JRPCVersion)(
+      filter: Filter[F]
+  ): ClientBackend[F] =
+    filtered(client, uri, jsonrpc)(toBatchToPipe(filter))
 
   /** Build an `http4s` client backend that streaming decodes JSON response using `fs2-data` and runs it through a
     * filtering pipe before deserializing into `circe`'s [[Json]] type.
@@ -64,19 +66,22 @@ object Http4sFs2DataClientBackend:
     * @return
     *   an `orbit` [[ClientBackend]]
     */
-  def filtered[F[_]: Concurrent](client: Http4sClient[F], uri: Uri)(pipe: BatchToJsonPipe[F]): ClientBackend[F] =
+  def filtered[F[_]: Concurrent](client: Http4sClient[F], uri: Uri, jsonrpc: JRPCVersion)(
+      pipe: BatchToJsonPipe[F]
+  ): ClientBackend[F] =
     val dsl = Http4sClientDsl[F]
     import dsl.*
 
-    (batch: Vector[Request]) =>
-      client.run(POST(batch, uri)).use { response =>
-        response.as[Stream[F, Token]].flatMap {
-          _.through(pipe(batch))
-            .through(deserialize[F, Vector[Response]])
-            .compile
-            .onlyOrError
+    new ClientBackend[F](using jsonrpc):
+      override def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
+        client.run(POST(batch, uri)).use { response =>
+          response.as[Stream[F, Token]].flatMap {
+            _.through(pipe(batch))
+              .through(deserialize[F, Vector[Response]])
+              .compile
+              .onlyOrError
+          }
         }
-      }
 
   /** Defines [[Http4sFs2DataClientBackend]]'s JSON response filtering pipe. */
   enum Filter[F[_]]:

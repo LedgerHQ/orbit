@@ -75,9 +75,9 @@ class BatcherClientBackendTest extends CatsEffectSuite:
       echo
         .handle { case id *: EmptyTuple => id.asRight.pure[IO] }
         .pipe(MethodRouter[IO].add)
-        .pipe(Service.sequential)
+        .pipe(Service.sequential(_))
         .pipe(_.shuffled(0L)) // JSON-RPC spec allows server to respond in any order
-        .pipe(ClientBackend.fromService)
+        .pipe(ClientBackend.fromService(_))
         .pipe(BatcherClientBackend(settings))
         .map(Client.apply)
         .use(f)
@@ -87,6 +87,9 @@ class BatcherClientBackendTest extends CatsEffectSuite:
   extension [F[_]](service: Service[F])
     def shuffled(seed: Long): Service[F] =
       val random = scala.util.Random(seed)
-      new Service[F]:
-        def handleSingle(request: Request): F[Response]                 = service.handleSingle(request)
-        def handleBatch(requests: Vector[Request]): F[Vector[Response]] = service.handleBatch(random.shuffle(requests))
+      new Service[F](using service.jsonrpc):
+        def handleSingle(request: Request): F[Response] =
+          service.handleSingle(request)
+
+        def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
+          service.handleBatch(random.shuffle(requests))

@@ -31,7 +31,7 @@ final case class MethodRouter[F[_]](handles: Vector[MethodHandle[F]]) {
 object MethodRouter:
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
 
-trait Service[F[_]]:
+trait Service[F[_]](using val jsonrpc: JRPCVersion):
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
   def handleSingle(request: Request): F[Response]
 
@@ -41,8 +41,8 @@ trait Service[F[_]]:
     else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
 
 object Service:
-  def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
-    new Service[F]:
+  def sequential[F[_]: Applicative](router: MethodRouter[F], jsonrpc: JRPCVersion = JRPCVersion.`2.0`): Service[F] =
+    new Service[F](using jsonrpc):
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
         requests.traverse(router.dispatch)
 
@@ -52,8 +52,10 @@ object Service:
   // Even though the Monad[M] instance can be correctly resolved
   given [M[_]](using CommutativeMonad[M]): Parallel.Aux[M, M] = Parallel.identity[M]
 
-  def parallel[F[_]](router: MethodRouter[F])(using CommutativeMonad[F]): Service[F] =
-    new Service[F]:
+  def parallel[F[_]](router: MethodRouter[F], jsonrpc: JRPCVersion = JRPCVersion.`2.0`)(using
+      CommutativeMonad[F]
+  ): Service[F] =
+    new Service[F](using jsonrpc):
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
         requests.parUnorderedTraverse(router.dispatch)
 
