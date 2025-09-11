@@ -14,19 +14,11 @@ protected def appendRPCVersion[A](encoder: Encoder.AsObject[A]): Encoder.AsObjec
   val version = "2.0".asJson
   encoder.mapJsonObject(_.add("jsonrpc", version))
 
-protected def ensureRPCVersion[A](decoder: Decoder[A]): Decoder[A] =
-  Decoder.instance: cursor =>
-    def invalidVersion = DecodingFailure("Invalid jsonrpc version", cursor.history)
-    for
-      _     <- cursor.downField("jsonrpc").as[String].filterOrElse(_ == "2.0", invalidVersion)
-      value <- decoder(cursor)
-    yield value
-
 final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
 
 object Request:
   given Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
-  given Decoder[Request] = ensureRPCVersion(Decoder.derived)
+  given Decoder[Request] = Decoder.derived
 
 enum Response extends Message:
   case Success(id: Int, result: Json)
