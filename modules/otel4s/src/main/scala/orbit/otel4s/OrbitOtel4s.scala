@@ -88,7 +88,6 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       Attribute(RpcMethod, req.method),
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
       Attribute(RpcMessageId, req.id.toLong),
-      Attribute(RpcJsonrpcVersion, "2.0"),
       Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
     )
 
