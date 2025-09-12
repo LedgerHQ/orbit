@@ -10,7 +10,7 @@ object SolanaRPC:
 
   val getBlockHeight: Method.OneParam[Config, Json, Long] =
     Method("getBlockHeight")
-      .param(Param[Config].name("config").description("Request configuration object"))
+      .param(Param[Config].name("config").desc("Request configuration object"))
       .output[Long]
 
   final case class Config(

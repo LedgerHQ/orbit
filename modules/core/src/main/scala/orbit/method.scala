@@ -13,11 +13,11 @@ sealed trait Method[In <: Tuple, Err, Out] {
 
   def handle[F[_]: Applicative](
       f: In => F[Either[Call.Failure[Err], Out]]
-  )(using ParamDecoder[In], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
+  )(using Decoder[In], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
     server.MethodHandle(
       this,
       request =>
-        request.params.decodeParams[In] match
+        request.params.as[In] match
           case Right(input) =>
             f(input).map:
               case Right(success) => Response.Success(request.id, success.asJson)
@@ -42,7 +42,7 @@ object Method {
       OneParam(name, param)
 
     def call(using Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, Vector.empty)
+      Call.Single(name, Json.arr())
 
   case class OneParam[In, Err, Out](name: String, param: Param[?]) extends Method[In *: EmptyTuple, Err, Out]:
     def params: Vector[Param[?]] = Vector(param)
@@ -54,7 +54,7 @@ object Method {
       WithParams(name, Vector(param, next))
 
     def call(input: In)(using Encoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, Vector(input.asJson))
+      Call.Single(name, Json.arr(input.asJson))
 
   case class WithParams[In <: Tuple, Err, Out](name: String, params: Vector[Param[?]]) extends Method[In, Err, Out]:
     def output[O]: WithParams[In, Err, O] = copy()
@@ -62,24 +62,29 @@ object Method {
 
     def call(
         input: In
-    )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, input.encodeParams)
+    )(using Encoder.AsArray[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
+      Call.Single(name, input.asJson)
 
     def param[I](param: Param[I]): WithParams[Tuple.Append[In, I], Err, Out] =
       copy(params = params.appended(param))
 
 }
 
-final case class Param[I](
-    name: Option[String],
-    description: Option[String]
-) {
-  def name(value: String): Param[I] = copy(name = Some(value))
+enum Param[-I]:
+  def name: Option[String]
+  def desc: Option[String]
+  case Const[I](name: Option[String], desc: Option[String], value: I) extends Param[I]
+  case Var[I](name: Option[String], desc: Option[String])             extends Param[I]
 
-  def description(value: String): Param[I] = copy(description = Some(value))
+object Param:
+  extension [I](param: Param.Var[I])
+    def name(name: String): Param.Var[I] = param.copy(name = Some(name))
+    def desc(desc: String): Param.Var[I] = param.copy(desc = Some(desc))
+    def const(value: I): Param.Const[I]  = Param.Const(param.name, param.desc, value)
 
-}
+  extension [I](param: Param.Const[I])
+    def name(name: String): Param.Const[I] = param.copy(name = Some(name))
+    def desc(desc: String): Param.Const[I] = param.copy(desc = Some(desc))
+    def value(value: I): Param.Const[I]    = param.copy(value = value)
 
-object Param {
-  def apply[I]: Param[I] = Param(None, None)
-}
+  def apply[I]: Param.Var[I] = Param.Var(None, None)

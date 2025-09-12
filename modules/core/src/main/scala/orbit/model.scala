@@ -40,7 +40,7 @@ protected def appendRPCVersion[A](encoder: Encoder.AsObject[A])(using
     case JRPCVersion.V1 => encoder
     case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", JRPCVersion.V2.asJson))
 
-final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
+final case class Request(id: Int, method: String, params: Json) extends Message
 
 object Request:
   given (using JRPCVersion): Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
@@ -69,3 +69,5 @@ object Response:
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
     case res: Response.Success => res.asJson
     case res: Response.Failure => res.asJson
+
+given Decoder[EmptyTuple] = Decoder.const(EmptyTuple)
