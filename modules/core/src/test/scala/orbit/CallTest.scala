@@ -3,6 +3,9 @@ package orbit
 import cats.syntax.all.*
 
 class CallTest extends munit.FunSuite, TestApi {
+
+  // given io.circe.Encoder.AsArray[EmptyTuple] = ???
+
   test("call method with 0 arguments") {
     assertEquals(client.sendEither(constZero.call), Right(Right(0)))
   }

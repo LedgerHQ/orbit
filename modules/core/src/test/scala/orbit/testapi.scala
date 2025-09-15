@@ -30,8 +30,14 @@ trait TestApi {
     .param(Param[Int])
     .output[Int]
 
+  val withDefault = Method("withDefault")
+    .param(Param[Int].default(42))
+    .param(Param[String])
+    .param(Param[Boolean].default(true))
+    .output[Int]
+
   val router = MethodRouter[Id]
-    .add(constZero.handle(_ => Right(0)))
+    .add(constZero.handle(Right(0)))
     .add(increment.handle(i => Right(i.head + 1)))
     .add(add.handle((a, b) => Right(a + b)))
     .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))

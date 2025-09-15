@@ -4,7 +4,7 @@ import io.circe.syntax.*
 import cats.data.NonEmptyMap
 import cats.effect.*
 import cats.syntax.either.*
-import fs2.data.json.{Token, jq}
+import fs2.data.json.Token
 import fs2.data.json.jq.Jq
 import fs2.data.json.jq.literals.*
 import io.circe.*
@@ -14,7 +14,7 @@ import orbit.Call.Failure
 import orbit.client.Client
 import orbit.fs2.data.Http4sFs2DataClientBackend.Filter
 import orbit.fs2.data.fs2data.*
-import orbit.{Call, JRPCVersion, Method}
+import orbit.{JRPCVersion, Method}
 import org.http4s
 import org.http4s.circe.*
 import org.http4s.implicits.*

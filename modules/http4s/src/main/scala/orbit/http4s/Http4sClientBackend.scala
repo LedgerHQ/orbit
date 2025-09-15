@@ -6,7 +6,6 @@ import orbit.client.ClientBackend
 import org.http4s.Method.POST
 import org.http4s.client.Client as Http4sClient
 import org.http4s.Uri
-import org.http4s.client
 import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.client.dsl.Http4sClientDsl
 

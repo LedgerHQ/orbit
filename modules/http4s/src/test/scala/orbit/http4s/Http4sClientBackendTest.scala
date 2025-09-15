@@ -7,7 +7,7 @@ import io.circe.literal.*
 import munit.{CatsEffectSuite, Location}
 import orbit.Call.Failure
 import orbit.client.Client
-import orbit.{Call, JRPCVersion, Method}
+import orbit.{JRPCVersion, Method}
 import org.http4s
 import org.http4s.circe.*
 import org.http4s.implicits.*

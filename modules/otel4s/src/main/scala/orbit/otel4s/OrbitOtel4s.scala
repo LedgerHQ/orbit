@@ -70,7 +70,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   def requestMetricsAttributes(req: Request): Vector[Attribute[?]] =
     Vector(Attribute("method", req.method))
 
-  def successMetricsAttributes(res: Response.Success): Vector[Attribute[?]] =
+  def successMetricsAttributes: Vector[Attribute[?]] =
     Vector(Attribute("success", true))
 
   def failureMetricsAttributes(res: Response.Failure): Vector[Attribute[?]] =
@@ -78,7 +78,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => successMetricsAttributes(res)
+      case res: Response.Success => successMetricsAttributes
       case res: Response.Failure => failureMetricsAttributes(res)
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
@@ -88,7 +88,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       Attribute(RpcMethod, req.method),
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
       Attribute(RpcMessageId, req.id.toLong),
-      Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
+      Attribute("rpc.jsonrpc.params", shortPrint(req.params))
     )
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/

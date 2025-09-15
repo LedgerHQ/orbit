@@ -29,6 +29,9 @@ final case class MethodRouter[F[_]](handles: Vector[MethodHandle[F]]) {
 }
 
 object MethodRouter:
+
+  given Decoder[EmptyTuple] = EmptyTuple.pure
+
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
 
 trait Service[F[_]]:

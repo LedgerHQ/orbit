@@ -2,7 +2,6 @@ package orbit
 
 import io.circe.{Decoder, DecodingFailure, Encoder, Json}
 import io.circe.syntax.*
-import cats.syntax.either.*
 import cats.syntax.functor.*
 
 enum JRPCVersion(val strValue: String):
@@ -40,7 +39,7 @@ protected def appendRPCVersion[A](encoder: Encoder.AsObject[A])(using
     case JRPCVersion.V1 => encoder
     case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", JRPCVersion.V2.asJson))
 
-final case class Request(id: Int, method: String, params: Vector[Json]) extends Message
+final case class Request(id: Int, method: String, params: Json) extends Message
 
 object Request:
   given (using JRPCVersion): Encoder[Request] = appendRPCVersion(Encoder.AsObject.derived)
