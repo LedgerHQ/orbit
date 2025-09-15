@@ -81,13 +81,13 @@ object fs2data:
   // fanin: wraps a stream of elements with container tokens
   object wrap:
 
-    def asArray[F[_]: Concurrent]: JsonPipe[F] =
+    def asArray[F[_]]: JsonPipe[F] =
       asTopLevelArray
 
-    def asObject[F[_]: Concurrent]: JsonPipe[F] =
+    def asObject[F[_]]: JsonPipe[F] =
       Stream.emit(StartObject) ++ _ ++ Stream.emit(EndObject)
 
-    def asObjectField[F[_]: Concurrent](key: String): JsonPipe[F] =
+    def asObjectField[F[_]](key: String): JsonPipe[F] =
       Stream.emit(Key(key)) ++ _
 
   // peek: decode values while returning initial stream

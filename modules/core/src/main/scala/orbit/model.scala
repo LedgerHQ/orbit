@@ -1,20 +1,11 @@
 package orbit
 
-import io.circe.{Decoder, DecodingFailure, Encoder, Json}
+import io.circe.{Decoder, Encoder, Json}
 import io.circe.syntax.*
-import cats.syntax.functor.*
+import cats.syntax.all.*
 
-enum JRPCVersion(val strValue: String):
-  case V1 extends JRPCVersion("1.0")
-  case V2 extends JRPCVersion("2.0")
-
-object JRPCVersion:
-  given Encoder[JRPCVersion] = Encoder.encodeString.contramap(_.strValue)
-  given Decoder[JRPCVersion] = Decoder.decodeString.emap {
-    case "1.0"   => Right(V1)
-    case "2.0"   => Right(V2)
-    case unknown => Left(s"unknown JRPC version: $unknown")
-  }
+enum JRPCVersion:
+  case V1, V2
 
 sealed trait Message:
   def id: Int
@@ -22,22 +13,14 @@ sealed trait Message:
 protected def ensureRPCVersion[A](decoder: Decoder[A])(using expectedVersion: JRPCVersion): Decoder[A] =
   expectedVersion match
     case JRPCVersion.V1 => decoder
-    case JRPCVersion.V2 =>
-      Decoder.instance: cursor =>
-        for
-          _     <- cursor
-                     .downField("jsonrpc")
-                     .as[JRPCVersion]
-                     .filterOrElse(_ == JRPCVersion.V2, DecodingFailure("Invalid jsonrpc version", cursor.history))
-          value <- decoder(cursor)
-        yield value
+    case JRPCVersion.V2 => Decoder.instance(_.downField("jsonrpc").as["2.0"]) *> decoder
 
 protected def appendRPCVersion[A](encoder: Encoder.AsObject[A])(using
     expectedVersion: JRPCVersion
 ): Encoder.AsObject[A] =
   expectedVersion match
     case JRPCVersion.V1 => encoder
-    case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", JRPCVersion.V2.asJson))
+    case JRPCVersion.V2 => encoder.mapJsonObject(_.add("jsonrpc", Json.fromString("2.0")))
 
 final case class Request(id: Int, method: String, params: Json) extends Message
 
