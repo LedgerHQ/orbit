@@ -136,52 +136,6 @@ object Param:
 
   def apply[I]: Var[I] = Var(None, None)
 
-object ConstParams:
-  import compiletime.ops.any.*
-  import compiletime.ops.int.S
-  import compiletime.ops.string.{`+` as Concat}
-
-  type Name[I <: Int] = Concat["p", ToString[I]]
-
-  type Names[T <: Tuple, I <: Int] <: Tuple = T match
-    case EmptyTuple             => EmptyTuple
-    case Param.Const[a] *: tail => Name[I] *: Names[tail, S[I]]
-    case Param.Var[a] *: tail   => Names[tail, I]
-
-  inline def names[T <: Tuple]: List[String] =
-    compiletime.constValueTuple[Names[T, 0]].toArray.toList.asInstanceOf
-
-  type Values[T <: Tuple] <: Tuple = T match
-    case EmptyTuple             => EmptyTuple
-    case Param.Const[a] *: tail => a *: Values[tail]
-    case Param.Var[a] *: tail   => Values[tail]
-
-  inline def values[T <: Tuple](params: T): List[Any] =
-    inline params match
-      case EmptyTuple                  => Nil
-      case (p: Param.Const[a]) *: tail => p.value :: values(tail)
-      case (_: Param.Var[a]) *: tail   => values(tail)
-      case _                           => compiletime.error("unreachable")
-
-  type DefaultMapType[T <: Tuple] = NamedTuple.NamedTuple[Names[T, 0], Values[T]]
-
-  inline def defaultMapValue[T <: Tuple](params: T): Map[String, Any] =
-    names.zip(values(params)).toMap
-
-  class DefaultMap[T <: Tuple](values: Map[String, Any]) extends Selectable:
-    type Fields = DefaultMapType[T]
-
-    def selectDynamic(name: String): Any = values(name)
-
-  inline def defaultMap[Params <: Tuple](m: Method[Params, ?, ?]): DefaultMap[Params] =
-    new DefaultMap[Params](defaultMapValue(m.params))
-
-object VarParams:
-  type Values[T <: Tuple] <: Tuple = T match
-    case EmptyTuple             => EmptyTuple
-    case Param.Const[a] *: tail => Values[tail]
-    case Param.Var[a] *: tail   => a *: Values[tail]
-
 object AllParams:
   type Values[T <: Tuple] <: Tuple = T match
     case EmptyTuple             => EmptyTuple
