@@ -3,8 +3,6 @@ package orbit.batcher
 import cats.effect.{Async, Resource}
 import orbit.client.ClientBackend
 import orbit.{JRPCVersion, Request, Response}
-import cats.syntax.functor.*
-import cats.syntax.traverse.*
 
 import scala.concurrent.duration.*
 import scala.language.postfixOps

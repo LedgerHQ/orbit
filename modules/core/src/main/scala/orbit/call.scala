@@ -50,8 +50,7 @@ object Call {
       (ff.decodeBatch(response), fa.decodeBatch(response)).mapN((f, a) => f(a))
   }
 
-  final case class Single[E: Decoder, O: Decoder](name: String, params: Vector[Json])
-      extends Call[Either[Failure[E], O]] {
+  final case class Single[E: Decoder, O: Decoder](name: String, params: Json) extends Call[Either[Failure[E], O]] {
     def encodeBatch: EncodeT[Vector[Request]] = State { index =>
       val req = Request(index, name, params)
       (index + 1, Vector(req))

@@ -88,7 +88,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       Attribute(RpcMethod, req.method),
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
       Attribute(RpcMessageId, req.id.toLong),
-      Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
+      Attribute("rpc.jsonrpc.params", shortPrint(req.params))
     )
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
