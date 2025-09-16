@@ -19,6 +19,7 @@ object Http4sClientBackend:
     val dsl = Http4sClientDsl[F]
     import dsl.*
 
+    given JRPCVersion = jsonrpc
+
     new ClientBackend[F]:
-      override given JRPCVersion                                          = jsonrpc
       override def sendBatch(batch: Vector[Request]): F[Vector[Response]] = client.fetchAs(POST(batch, uri))

@@ -6,21 +6,18 @@ import cats.MonadThrow
 import cats.Applicative
 
 trait ClientBackend[F[_]]:
-  given JRPCVersion = scala.compiletime.deferred
   def sendBatch(batch: Vector[Request]): F[Vector[Response]]
 
   def withMaxBatchSize(size: Int)(using Applicative[F]): ClientBackend[F] =
     ClientBackend.withMaxBatchSize(size)(this)
 
 object ClientBackend:
-  def fromService[F[_]](service: server.Service[F], jsonrpc: JRPCVersion = JRPCVersion.V2): ClientBackend[F] =
+  def fromService[F[_]](service: server.Service[F]): ClientBackend[F] =
     new ClientBackend[F]:
-      override given JRPCVersion                                 = jsonrpc
       def sendBatch(batch: Vector[Request]): F[Vector[Response]] = service.handleBatch(batch)
 
   def withMaxBatchSize[F[_]](size: Int)(inner: ClientBackend[F])(using Applicative[F]): ClientBackend[F] =
     new ClientBackend[F]:
-      override given JRPCVersion                                 = inner.given_JRPCVersion
       def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
         batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
 

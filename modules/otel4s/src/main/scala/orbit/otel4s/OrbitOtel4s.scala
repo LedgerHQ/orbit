@@ -104,7 +104,6 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       case res: Response.Failure => failureAttributes(res.error)
 
   new ClientBackend[F]:
-    override given JRPCVersion                                          = inner.given_JRPCVersion
     override def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
       val requests = batch.map(req => req.id -> req).toMap
       def spanOps  = instruments.tracer.spanBuilder("orbit.client.sendBatch").withSpanKind(SpanKind.Client).build
