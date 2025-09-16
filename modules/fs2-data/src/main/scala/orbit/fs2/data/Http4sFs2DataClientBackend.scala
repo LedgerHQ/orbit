@@ -72,17 +72,17 @@ object Http4sFs2DataClientBackend:
     val dsl = Http4sClientDsl[F]
     import dsl.*
 
-    new ClientBackend[F]:
-      override given JRPCVersion                                          = jsonrpc
-      override def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
-        client.run(POST(batch, uri)).use { response =>
-          response.as[Stream[F, Token]].flatMap {
-            _.through(pipe(batch))
-              .through(deserialize[F, Vector[Response]])
-              .compile
-              .onlyOrError
-          }
+    given JRPCVersion = jsonrpc
+
+    (batch: Vector[Request]) =>
+      client.run(POST(batch, uri)).use { response =>
+        response.as[Stream[F, Token]].flatMap {
+          _.through(pipe(batch))
+            .through(deserialize[F, Vector[Response]])
+            .compile
+            .onlyOrError
         }
+      }
 
   /** Defines [[Http4sFs2DataClientBackend]]'s JSON response filtering pipe. */
   enum Filter[F[_]]:
