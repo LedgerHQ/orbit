@@ -7,9 +7,11 @@ import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.*
 import org.http4s.circe.*
 import io.circe.*
+import orbit.JRPCVersion
 
 object Http4sServer extends CirceEntityDecoder, CirceEntityEncoder {
-  def routes[F[_]](service: Service[F])(using Concurrent[F]): HttpRoutes[F] =
+  def routes[F[_]](service: Service[F], version: JRPCVersion)(using Concurrent[F]): HttpRoutes[F] =
+    given JRPCVersion = version
     HttpRoutes.of {
       case req if req.method == Method.POST && req.pathInfo.isEmpty =>
         req.as[Json].flatMap(service.handle).map {

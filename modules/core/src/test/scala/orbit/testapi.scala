@@ -46,7 +46,6 @@ trait TestApi {
   def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
     val random = Random(seed)
     new Service[Id]:
-      override given JRPCVersion                 = service.given_JRPCVersion
       def handleSingle(request: Request)         = service.handleSingle(request)
       def handleBatch(requests: Vector[Request]) = service.handleBatch(random.shuffle(requests))
 
