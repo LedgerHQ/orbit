@@ -25,6 +25,7 @@ lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6
 
 lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.14"
 lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.14"
+lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.14"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.2"
 
@@ -61,7 +62,7 @@ lazy val root = project
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
-  .settings(libraryDependencies ++= Seq(cats, circe, munit % Test))
+  .settings(libraryDependencies ++= Seq(cats, circe, `circe-parser` % Test, munit % Test))
 
 lazy val `orbit-http4s` = project
   .in(file("modules/http4s"))
