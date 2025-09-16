@@ -14,7 +14,7 @@ inThisBuild(
     dynverSeparator                        := "-",
     scalafmtAll                            := true,
     scalafmtOnCompile                      := true,
-    scalaVersion                           := "3.7.2",
+    scalaVersion                           := "3.7.3",
     Compile / doc / sources                := Seq.empty,
     Compile / packageDoc / publishArtifact := false
   )
