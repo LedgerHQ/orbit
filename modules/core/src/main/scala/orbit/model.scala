@@ -63,7 +63,7 @@ object Response:
   given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
   given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
 
-  given (using JRPCVersion): Decoder[Response] = Decoder[Response.Success].widen `or` Decoder[Response.Failure].widen
+  given (using JRPCVersion): Decoder[Response] = Decoder[Response.Failure].widen `or` Decoder[Response.Success].widen
 
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
     case res: Response.Success => res.asJson
