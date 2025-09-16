@@ -29,7 +29,7 @@ class OrbitOtel4sTest extends CatsEffectSuite {
       .add(add.handle((lhs, rhs) => IO.pure(Right(lhs + rhs))))
       .add(concat.handle((lhs, rhs) => IO.pure(Right(lhs + rhs))))
 
-    val backend = ClientBackend.fromService(Service.sequential(router, JRPCVersion.V2))
+    val backend = ClientBackend.fromService(Service.sequential(router))
   }
 
   val context = ResourceFunFixture(OpenTelemetrySdkTestkit.inMemory[IO]().evalMap { sdk =>
