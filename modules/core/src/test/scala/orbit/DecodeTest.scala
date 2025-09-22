@@ -1,6 +1,8 @@
 package orbit
 
+import io.circe.DecodingFailure
 import io.circe.Json
+import io.circe.ParsingFailure
 import orbit.JRPCVersion.{V1, V2}
 import io.circe.parser.decode
 
@@ -24,12 +26,42 @@ class DecodeTest extends munit.FunSuite {
 
     val payload = """
                           |{
-                          |    "result": "",
+                          |    "result": "success",
                           |    "error": null,
                           |    "id": "0"
                           |}""".stripMargin
 
-    val expected = Response.Success(0, Json.fromString(""))
+    val expected = Response.Success(0, Json.fromString("success"))
+
+    assertEquals(decode[Response](payload), Right(expected))
+  }
+
+  test("jrpc v1 success payload - result (json) with error null") {
+    given JRPCVersion = V1
+
+    val payload = """
+                          |{
+                          |    "result": {"key": "value"},
+                          |    "error": null,
+                          |    "id": "0"
+                          |}""".stripMargin
+
+    val expected = Response.Success(0, Json.obj("key" -> Json.fromString("value")))
+
+    assertEquals(decode[Response](payload), Right(expected))
+  }
+
+  test("jrpc v1 error payload - result with error object") {
+    given JRPCVersion = V1
+
+    val payload = """
+                    |{
+                    |    "result": null,
+                    |    "error": {"key": "value"},
+                    |    "id": "0"
+                    |}""".stripMargin
+
+    val expected = Response.FailureV1(0, Json.obj("key" -> Json.fromString("value")))
 
     assertEquals(decode[Response](payload), Right(expected))
   }
@@ -44,9 +76,15 @@ class DecodeTest extends munit.FunSuite {
                           |    "id": "0"
                           |}""".stripMargin
 
-    val expected = Response.Success(0, Json.Null)
-
-    assertEquals(decode[Response](payload), Right(expected))
+    decode[Response](payload) match {
+      case Left(value) =>
+        value match {
+          case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
+          case failure: DecodingFailure =>
+            assertEquals(failure.getMessage, "DecodingFailure at : Response must have either result or error")
+        }
+      case Right(value) => fail(s"Should not have succeeded: $value")
+    }
   }
 
   test("jrpc v1 errored payload - error") {
@@ -97,9 +135,15 @@ class DecodeTest extends munit.FunSuite {
                     |    "id": "0"
                     |}""".stripMargin
 
-    val expected = Response.Failure(0, FailureData(0, "error", None))
-
-    assertEquals(decode[Response](payload), Right(expected))
+    decode[Response](payload) match {
+      case Left(value) =>
+        value match {
+          case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
+          case failure: DecodingFailure =>
+            assertEquals(failure.getMessage, "DecodingFailure at : Response cannot have both result and error")
+        }
+      case Right(value) => fail(s"Should not have succeeded: $value")
+    }
   }
 
   test("jrpc v2 success payload - result") {
@@ -113,6 +157,22 @@ class DecodeTest extends munit.FunSuite {
                     |}""".stripMargin
 
     val expected = Response.Success(0, Json.fromString(""))
+
+    assertEquals(decode[Response](payload), Right(expected))
+  }
+
+  test("jrpc v2 success payload - result is an object") {
+    given JRPCVersion = V2
+
+    val payload =
+      """
+        |{
+        |    "jsonrpc": "2.0",
+        |    "result": {"key": "value"},
+        |    "id": "0"
+        |}""".stripMargin
+
+    val expected = Response.Success(0, Json.obj("key" -> Json.fromString("value")))
 
     assertEquals(decode[Response](payload), Right(expected))
   }
@@ -133,5 +193,48 @@ class DecodeTest extends munit.FunSuite {
     val expected = Response.Failure(0, FailureData(0, "error", None))
 
     assertEquals(decode[Response](payload), Right(expected))
+  }
+
+  test("jrpc v2 - parse v2 both fields present") {
+    given JRPCVersion = V2
+    val payload       = """
+                    |{
+                    |    "jsonrpc": "2.0",
+                    |    "result": "SUCCESS :)",
+                    |    "error": {
+                    |        "code": 0,
+                    |        "message": "error"
+                    |    },
+                    |    "id": "0"
+                    |}""".stripMargin
+
+    decode[Response](payload) match {
+      case Left(value) =>
+        value match {
+          case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
+          case failure: DecodingFailure =>
+            assertEquals(failure.getMessage, "DecodingFailure at : Response cannot have both result and error")
+        }
+      case Right(value) => fail(s"Should not have succeeded: $value")
+    }
+  }
+
+  test("jrpc v2 - parse v2 no fields") {
+    given JRPCVersion = V2
+    val payload       = """
+                    |{
+                    |    "jsonrpc": "2.0",
+                    |    "id": "0"
+                    |}""".stripMargin
+
+    decode[Response](payload) match {
+      case Left(value)  =>
+        value match {
+          case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
+          case failure: DecodingFailure            =>
+            assertEquals(failure.getMessage, "DecodingFailure at : Response must have either result or error")
+        }
+      case Right(value) => fail(s"Should not have succeeded: $value")
+    }
   }
 }

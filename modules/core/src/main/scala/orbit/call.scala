@@ -65,6 +65,8 @@ object Call {
             error.data
               .traverse(_.as[E])
               .map(err => Left(Failure(error.code, error.message, err)))
+          case Response.FailureV1(id, error) =>
+            Left(Failure(error.hcursor.get[Int]("code").getOrElse(-1), error.hcursor.get[String]("message").getOrElse("Unknown error"), Some(error)))
         decoded.tupleLeft(index + 1)
       }
 
