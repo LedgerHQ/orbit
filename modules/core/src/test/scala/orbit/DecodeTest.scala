@@ -77,10 +77,10 @@ class DecodeTest extends munit.FunSuite {
                           |}""".stripMargin
 
     decode[Response](payload) match {
-      case Left(value) =>
+      case Left(value)  =>
         value match {
           case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
-          case failure: DecodingFailure =>
+          case failure: DecodingFailure            =>
             assertEquals(failure.getMessage, "DecodingFailure at : Response must have either result or error")
         }
       case Right(value) => fail(s"Should not have succeeded: $value")
@@ -136,10 +136,10 @@ class DecodeTest extends munit.FunSuite {
                     |}""".stripMargin
 
     decode[Response](payload) match {
-      case Left(value) =>
+      case Left(value)  =>
         value match {
           case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
-          case failure: DecodingFailure =>
+          case failure: DecodingFailure            =>
             assertEquals(failure.getMessage, "DecodingFailure at : Response cannot have both result and error")
         }
       case Right(value) => fail(s"Should not have succeeded: $value")
@@ -209,10 +209,10 @@ class DecodeTest extends munit.FunSuite {
                     |}""".stripMargin
 
     decode[Response](payload) match {
-      case Left(value) =>
+      case Left(value)  =>
         value match {
           case ParsingFailure(message, underlying) => fail(s"Should not have failed parsing, $message", underlying)
-          case failure: DecodingFailure =>
+          case failure: DecodingFailure            =>
             assertEquals(failure.getMessage, "DecodingFailure at : Response cannot have both result and error")
         }
       case Right(value) => fail(s"Should not have succeeded: $value")

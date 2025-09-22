@@ -55,28 +55,28 @@ object Response:
 
   given Decoder[FailureData] = Decoder.derived
 
-  given (using JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Decoder[Response.Failure]   = ensureRPCVersion(Decoder.derived)
   given (using JRPCVersion): Decoder[Response.FailureV1] = ensureRPCVersion(Decoder.derived)
-  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Decoder[Response.Success]   = ensureRPCVersion(Decoder.derived)
 
   given Encoder[FailureData] = Encoder.AsObject.derived
 
-  given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Encoder[Response.Failure]   = appendRPCVersion(Encoder.AsObject.derived)
   given (using JRPCVersion): Encoder[Response.FailureV1] = appendRPCVersion(Encoder.AsObject.derived)
-  given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Encoder[Response.Success]   = appendRPCVersion(Encoder.AsObject.derived)
 
   given (using JRPCVersion): Decoder[Response] = cursor =>
-    val hasResult  = cursor.downField("result").focus.exists(_ != Json.Null)
+    val hasResult = cursor.downField("result").focus.exists(_ != Json.Null)
     val hasError  = cursor.downField("error").focus.exists(_ != Json.Null)
     (hasResult, hasError) match
-      case (true, false) => cursor.as[Response.Success]
-      case (false, true) => cursor.as[Response.Failure] orElse cursor.as[Response.FailureV1]
-      case (true, true) =>
+      case (true, false)  => cursor.as[Response.Success]
+      case (false, true)  => cursor.as[Response.Failure] orElse cursor.as[Response.FailureV1]
+      case (true, true)   =>
         Left(DecodingFailure("Response cannot have both result and error", cursor.history))
       case (false, false) =>
         Left(DecodingFailure("Response must have either result or error", cursor.history))
 
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
-    case res: Response.Success => res.asJson
-    case res: Response.Failure => res.asJson
+    case res: Response.Success   => res.asJson
+    case res: Response.Failure   => res.asJson
     case res: Response.FailureV1 => res.asJson

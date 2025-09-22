@@ -59,14 +59,20 @@ object Call {
     def decodeBatch(response: Map[Int, Response]): DecodeT[Either[Failure[E], O]] =
       StateT { index =>
         val decoded = response(index) match
-          case Response.Success(id, result) =>
+          case Response.Success(id, result)  =>
             result.as[O].map(Either.right)
-          case Response.Failure(id, error)  =>
+          case Response.Failure(id, error)   =>
             error.data
               .traverse(_.as[E])
               .map(err => Left(Failure(error.code, error.message, err)))
           case Response.FailureV1(id, error) =>
-            Left(Failure(error.hcursor.get[Int]("code").getOrElse(-1), error.hcursor.get[String]("message").getOrElse("Unknown error"), Some(error)))
+            Left(
+              Failure(
+                error.hcursor.get[Int]("code").getOrElse(-1),
+                error.hcursor.get[String]("message").getOrElse("Unknown error"),
+                Some(error)
+              )
+            )
         decoded.tupleLeft(index + 1)
       }
 
