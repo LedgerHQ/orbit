@@ -79,17 +79,18 @@ object Response:
       yield Response.Failure(id, error)
   }
 
-  given (using JRPCVersion): Decoder[Response] = cursor =>
+  given (using jrpc: JRPCVersion): Decoder[Response] = cursor =>
     val hasResult = cursor.downField("result").focus.exists(_ != Json.Null)
     val hasError  = cursor.downField("error").focus.exists(_ != Json.Null)
     (hasResult, hasError) match
-      case (true, false)                                  => cursor.as[Response.Success]
-      case (false, true) if JRPCVersion == JRPCVersion.V1 =>
+      case (true, false)                           => cursor.as[Response.Success]
+      case (false, true) if jrpc == JRPCVersion.V1 =>
         cursor.as[Response.Failure] orElse failureV1Decoder.apply(cursor)
-      case (false, true)                                  => cursor.as[Response.Failure]
-      case (true, true)                                   =>
+      case (false, true)                           =>
+        cursor.as[Response.Failure]
+      case (true, true)                            =>
         Left(DecodingFailure("Response cannot have both result and error", cursor.history))
-      case (false, false)                                 =>
+      case (false, false)                          =>
         Left(DecodingFailure("Response must have either result or error", cursor.history))
 
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
