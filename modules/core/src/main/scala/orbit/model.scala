@@ -56,14 +56,6 @@ object Response:
 
   given Decoder[FailureData] = Decoder.derived
 
-  given (using JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
-  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
-
-  given Encoder[FailureData] = Encoder.AsObject.derived
-
-  given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
-  given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
-
   private val errorV1Decoder = new Decoder[FailureData] {
     override def apply(c: HCursor): Result[FailureData] =
       val code    = c.get[Int]("code").getOrElse(-1)
@@ -79,19 +71,27 @@ object Response:
       yield Response.Failure(id, error)
   }
 
+  given (using jrpcVersion: JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion {
+    jrpcVersion match {
+      case JRPCVersion.V1 => Decoder.derived[Response.Failure] `or` failureV1Decoder
+      case JRPCVersion.V2 => Decoder.derived
+    }
+  }
+  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+
+  given Encoder[FailureData] = Encoder.AsObject.derived
+
+  given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
+  given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
+
   given (using jrpc: JRPCVersion): Decoder[Response] = cursor =>
     val hasResult = cursor.downField("result").focus.exists(_ != Json.Null)
     val hasError  = cursor.downField("error").focus.exists(_ != Json.Null)
     (hasResult, hasError) match
-      case (true, false)                           => cursor.as[Response.Success]
-      case (false, true) if jrpc == JRPCVersion.V1 =>
-        cursor.as[Response.Failure] orElse failureV1Decoder.apply(cursor)
-      case (false, true)                           =>
-        cursor.as[Response.Failure]
-      case (true, true)                            =>
-        Left(DecodingFailure("Response cannot have both result and error", cursor.history))
-      case (false, false)                          =>
-        Left(DecodingFailure("Response must have either result or error", cursor.history))
+      case (true, false)  => cursor.as[Response.Success]
+      case (false, true)  => cursor.as[Response.Failure]
+      case (true, true)   => Left(DecodingFailure("Response cannot have both result and error", cursor.history))
+      case (false, false) => Left(DecodingFailure("Response must have either result or error", cursor.history))
 
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
     case res: Response.Success => res.asJson
