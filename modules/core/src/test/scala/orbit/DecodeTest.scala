@@ -61,7 +61,9 @@ class DecodeTest extends munit.FunSuite {
                     |    "id": "0"
                     |}""".stripMargin
 
-    val expected = Response.FailureV1(0, Json.obj("key" -> Json.fromString("value")))
+//    val expected = Response.FailureV1(0, Json.obj("key" -> Json.fromString("value")))
+    val expected =
+      Response.Failure(0, FailureData(-1, "Unknown error", Some(Json.obj("key" -> Json.fromString("value")))))
 
     assertEquals(decode[Response](payload), Right(expected))
   }
