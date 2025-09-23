@@ -51,6 +51,29 @@ class DecodeTest extends munit.FunSuite {
     assertEquals(decode[Response](payload), Right(expected))
   }
 
+  test("jrpc v1 error payload - result with error string") {
+    given JRPCVersion = V1
+
+    val payload = """
+                    |{
+                    |    "result": null,
+                    |    "error": "fail!",
+                    |    "id": "0"
+                    |}""".stripMargin
+
+    val expected =
+      Response.Failure(
+        0,
+        FailureData(
+          -32077,
+          "Could not parse the V1 error as jsonrpcV2 error",
+          Some(Json.fromString("fail!"))
+        )
+      )
+
+    assertEquals(decode[Response](payload), Right(expected))
+  }
+
   test("jrpc v1 error payload - result with error object") {
     given JRPCVersion = V1
 
@@ -65,7 +88,7 @@ class DecodeTest extends munit.FunSuite {
       Response.Failure(
         0,
         FailureData(
-          -1,
+          -32077,
           "Could not parse the V1 error as jsonrpcV2 error",
           Some(Json.obj("key" -> Json.fromString("value")))
         )

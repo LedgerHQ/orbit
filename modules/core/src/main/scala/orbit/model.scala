@@ -58,7 +58,7 @@ object Response:
 
   private val errorV1Decoder = new Decoder[FailureData] {
     override def apply(c: HCursor): Result[FailureData] =
-      val code    = c.get[Int]("code").getOrElse(-1)
+      val code    = c.get[Int]("code").getOrElse(-32077)
       val message = c.get[String]("message").getOrElse("Could not parse the V1 error as jsonrpcV2 error")
       Right(FailureData(code, message, c.focus))
   }
