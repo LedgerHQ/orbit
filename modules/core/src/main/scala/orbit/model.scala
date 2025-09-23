@@ -75,7 +75,7 @@ object Response:
     override def apply(c: HCursor): Result[Response.Failure] =
       for
         id    <- c.get[Int]("id")
-        error <- errorV1Decoder.tryDecode(c.downField("error"))
+        error <- c.get("error")(using errorV1Decoder)
       yield Response.Failure(id, error)
   }
 
