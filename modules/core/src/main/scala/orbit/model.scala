@@ -77,7 +77,7 @@ object Response:
       case JRPCVersion.V2 => Decoder.derived
     }
   }
-  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+  given (using JRPCVersion): Decoder[Response.Success]              = ensureRPCVersion(Decoder.derived)
 
   given Encoder[FailureData] = Encoder.AsObject.derived
 

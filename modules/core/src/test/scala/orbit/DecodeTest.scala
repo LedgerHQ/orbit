@@ -62,7 +62,14 @@ class DecodeTest extends munit.FunSuite {
                     |}""".stripMargin
 
     val expected =
-      Response.Failure(0, FailureData(-1, "Could not parse the V1 error as jsonrpcV2 error", Some(Json.obj("key" -> Json.fromString("value")))))
+      Response.Failure(
+        0,
+        FailureData(
+          -1,
+          "Could not parse the V1 error as jsonrpcV2 error",
+          Some(Json.obj("key" -> Json.fromString("value")))
+        )
+      )
 
     assertEquals(decode[Response](payload), Right(expected))
   }
