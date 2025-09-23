@@ -1,8 +1,9 @@
 package orbit
 
+import io.circe.Decoder.Result
+import io.circe.HCursor
 import io.circe.{Decoder, DecodingFailure, Encoder, Json}
 import io.circe.syntax.*
-import cats.syntax.functor.*
 
 enum JRPCVersion(val strValue: String):
   case V1 extends JRPCVersion("1.0")
@@ -55,15 +56,42 @@ object Response:
 
   given Decoder[FailureData] = Decoder.derived
 
-  given (using JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion(Decoder.derived)
-  given (using JRPCVersion): Decoder[Response.Success] = ensureRPCVersion(Decoder.derived)
+  private val errorV1Decoder = new Decoder[FailureData] {
+    override def apply(c: HCursor): Result[FailureData] =
+      val code    = c.get[Int]("code").getOrElse(-32077)
+      val message = c.get[String]("message").getOrElse("Could not parse the V1 error as jsonrpcV2 error")
+      Right(FailureData(code, message, c.focus))
+  }
+
+  private val failureV1Decoder = new Decoder[Response.Failure] {
+    override def apply(c: HCursor): Result[Response.Failure] =
+      for
+        id    <- c.get[Int]("id")
+        error <- c.get("error")(using errorV1Decoder)
+      yield Response.Failure(id, error)
+  }
+
+  given (using jrpcVersion: JRPCVersion): Decoder[Response.Failure] = ensureRPCVersion {
+    jrpcVersion match {
+      case JRPCVersion.V1 => Decoder.derived[Response.Failure] `or` failureV1Decoder
+      case JRPCVersion.V2 => Decoder.derived
+    }
+  }
+  given (using JRPCVersion): Decoder[Response.Success]              = ensureRPCVersion(Decoder.derived)
 
   given Encoder[FailureData] = Encoder.AsObject.derived
 
   given (using JRPCVersion): Encoder[Response.Failure] = appendRPCVersion(Encoder.AsObject.derived)
   given (using JRPCVersion): Encoder[Response.Success] = appendRPCVersion(Encoder.AsObject.derived)
 
-  given (using JRPCVersion): Decoder[Response] = Decoder[Response.Failure].widen `or` Decoder[Response.Success].widen
+  given (using jrpc: JRPCVersion): Decoder[Response] = cursor =>
+    val hasResult = cursor.downField("result").focus.exists(_ != Json.Null)
+    val hasError  = cursor.downField("error").focus.exists(_ != Json.Null)
+    (hasResult, hasError) match
+      case (true, false)  => cursor.as[Response.Success]
+      case (false, true)  => cursor.as[Response.Failure]
+      case (true, true)   => Left(DecodingFailure("Response cannot have both result and error", cursor.history))
+      case (false, false) => Left(DecodingFailure("Response must have either result or error", cursor.history))
 
   given (using JRPCVersion): Encoder[Response] = Encoder.instance:
     case res: Response.Success => res.asJson
