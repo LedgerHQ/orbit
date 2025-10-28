@@ -70,7 +70,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   def requestMetricsAttributes(req: Request): Vector[Attribute[?]] =
     Vector(Attribute("method", req.method))
 
-  def successMetricsAttributes(res: Response.Success): Vector[Attribute[?]] =
+  def successMetricsAttributes: Vector[Attribute[?]] =
     Vector(Attribute("success", true))
 
   def failureMetricsAttributes(res: Response.Failure): Vector[Attribute[?]] =
@@ -78,7 +78,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => successMetricsAttributes(res)
+      case res: Response.Success => successMetricsAttributes
       case res: Response.Failure => failureMetricsAttributes(res)
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
@@ -88,8 +88,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       Attribute(RpcMethod, req.method),
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
       Attribute(RpcMessageId, req.id.toLong),
-      Attribute(RpcJsonrpcVersion, "2.0"),
-      Attribute("rpc.jsonrpc.params", req.params.map(shortPrint.apply).mkString("[", ", ", "]"))
+      Attribute("rpc.jsonrpc.params", shortPrint(req.params))
     )
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
@@ -104,46 +103,47 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
       case res: Response.Success => Vector.empty
       case res: Response.Failure => failureAttributes(res.error)
 
-  batch =>
-    val requests = batch.map(req => req.id -> req).toMap
-    def spanOps  = instruments.tracer.spanBuilder("orbit.client.sendBatch").withSpanKind(SpanKind.Client).build
-    instruments.recordBatch.surround {
-      instruments.tracer.currentSpanContext.flatMap {
-        case Some(context) if context.isValid && batch.size == 1 =>
-          spanOps.use { span =>
-            for
-              _         <- span.addAttributes(requestAttributes(batch.head))
-              responses <- inner.sendBatch(batch)
-              _         <- responses.head match
-                             case Response.Success(_, _)     => span.setStatus(StatusCode.Ok)
-                             case Response.Failure(_, error) =>
-                               span.setStatus(StatusCode.Error) >> span.addAttributes(failureAttributes(error))
+  new ClientBackend[F]:
+    override def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
+      val requests = batch.map(req => req.id -> req).toMap
+      def spanOps  = instruments.tracer.spanBuilder("orbit.client.sendBatch").withSpanKind(SpanKind.Client).build
+      instruments.recordBatch.surround {
+        instruments.tracer.currentSpanContext.flatMap {
+          case Some(context) if context.isValid && batch.size == 1 =>
+            spanOps.use { span =>
+              for
+                _         <- span.addAttributes(requestAttributes(batch.head))
+                responses <- inner.sendBatch(batch)
+                _         <- responses.head match
+                               case Response.Success(_, _)     => span.setStatus(StatusCode.Ok)
+                               case Response.Failure(_, error) =>
+                                 span.setStatus(StatusCode.Error) >> span.addAttributes(failureAttributes(error))
 
-              metricsAttrs = requestMetricsAttributes(batch.head) ++ responseMetricsAttributes(responses.head)
-              _           <- instruments.requestCount.inc(metricsAttrs)
-            yield responses
-          }
-        case Some(context) if context.isValid                    =>
-          spanOps.use { span =>
-            inner.sendBatch(batch).flatTap {
-              _.traverse_ { res =>
-                val req = requests(res.id)
+                metricsAttrs = requestMetricsAttributes(batch.head) ++ responseMetricsAttributes(responses.head)
+                _           <- instruments.requestCount.inc(metricsAttrs)
+              yield responses
+            }
+          case Some(context) if context.isValid                    =>
+            spanOps.use { span =>
+              inner.sendBatch(batch).flatTap {
+                _.traverse_ { res =>
+                  val req = requests(res.id)
 
-                val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
-                val eventAttrs   = responseEventAttributes(res)
+                  val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+                  val eventAttrs   = responseEventAttributes(res)
 
-                instruments.requestCount.inc(metricsAttrs) >>
-                  span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
+                  instruments.requestCount.inc(metricsAttrs) >>
+                    span.addEvent("orbit.client.sendBatch.exchange", eventAttrs)
+                }
               }
             }
-          }
-        case _                                                   =>
-          inner.sendBatch(batch).flatTap {
-            _.traverse_ { res =>
-              val req          = requests(res.id)
-              val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
-              instruments.requestCount.inc(metricsAttrs)
+          case _                                                   =>
+            inner.sendBatch(batch).flatTap {
+              _.traverse_ { res =>
+                val req          = requests(res.id)
+                val metricsAttrs = requestMetricsAttributes(req) ++ responseMetricsAttributes(res)
+                instruments.requestCount.inc(metricsAttrs)
+              }
             }
-          }
+        }
       }
-    }

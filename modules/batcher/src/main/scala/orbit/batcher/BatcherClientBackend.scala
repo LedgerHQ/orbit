@@ -2,9 +2,7 @@ package orbit.batcher
 
 import cats.effect.{Async, Resource}
 import orbit.client.ClientBackend
-import orbit.{Request, Response}
-import cats.syntax.functor.*
-import cats.syntax.traverse.*
+import orbit.{JRPCVersion, Request, Response}
 
 import scala.concurrent.duration.*
 import scala.language.postfixOps
@@ -49,10 +47,11 @@ object BatcherClientBackend:
         }
 
     Channel.bounded[F, Msg[F]](settings.maxQueueSize).toResource.flatMap { channel =>
-      channel.stream.through(consume).compile.drain.background.as { batch =>
-        batch
-          .traverse(req => Msg.make(req).flatTap(channel.send))
-          .flatMap(_.traverse(_.reply.get.rethrow))
+      channel.stream.through(consume).compile.drain.background.as {
+        new ClientBackend[F]:
+          override def sendBatch(batch: Vector[Request]): F[Vector[Response]] = batch
+            .traverse(req => Msg.make(req).flatTap(channel.send))
+            .flatMap(_.traverse(_.reply.get.rethrow))
       }
     }
 
@@ -71,14 +70,16 @@ object BatcherClientBackend:
       maxWaitTime: FiniteDuration,
       maxBatchSize: Int,
       maxQueueSize: Int,
-      maxConcurrency: Int
+      maxConcurrency: Int,
+      jrpcVersion: JRPCVersion
   )
   object Settings:
     val default: Settings = Settings(
       maxWaitTime = 1.second,
       maxBatchSize = 8,
       maxQueueSize = 1024,
-      maxConcurrency = Int.MaxValue
+      maxConcurrency = Int.MaxValue,
+      jrpcVersion = JRPCVersion.V2
     )
 
   private final case class Msg[F[_]](req: Request, reply: Deferred[F, Either[Throwable, Response]])

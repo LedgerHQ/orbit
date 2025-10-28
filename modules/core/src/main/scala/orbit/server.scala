@@ -29,13 +29,16 @@ final case class MethodRouter[F[_]](handles: Vector[MethodHandle[F]]) {
 }
 
 object MethodRouter:
+
+  given Decoder[EmptyTuple] = EmptyTuple.pure
+
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
 
 trait Service[F[_]]:
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
   def handleSingle(request: Request): F[Response]
 
-  def handle(request: Json)(using MonadThrow[F]): F[Decoder.Result[Json]] =
+  def handle(request: Json)(using MonadThrow[F], JRPCVersion): F[Decoder.Result[Json]] =
     if request.isArray
     then request.as[Vector[Request]].traverse(batch => handleBatch(batch).map(_.asJson))
     else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
@@ -43,10 +46,8 @@ trait Service[F[_]]:
 object Service:
   def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
     new Service[F]:
-      def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
-        requests.traverse(router.dispatch)
-
-      def handleSingle(request: Request): F[Response] = router.dispatch(request)
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(router.dispatch)
+      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
 
   // Parallel.Aux[M, M] can not be found if M is CommutativeMonad
   // Even though the Monad[M] instance can be correctly resolved
@@ -54,7 +55,5 @@ object Service:
 
   def parallel[F[_]](router: MethodRouter[F])(using CommutativeMonad[F]): Service[F] =
     new Service[F]:
-      def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
-        requests.parUnorderedTraverse(router.dispatch)
-
-      def handleSingle(request: Request): F[Response] = router.dispatch(request)
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.parUnorderedTraverse(router.dispatch)
+      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)

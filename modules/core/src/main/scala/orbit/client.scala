@@ -13,10 +13,13 @@ trait ClientBackend[F[_]]:
 
 object ClientBackend:
   def fromService[F[_]](service: server.Service[F]): ClientBackend[F] =
-    batch => service.handleBatch(batch)
+    new ClientBackend[F]:
+      def sendBatch(batch: Vector[Request]): F[Vector[Response]] = service.handleBatch(batch)
 
   def withMaxBatchSize[F[_]](size: Int)(inner: ClientBackend[F])(using Applicative[F]): ClientBackend[F] =
-    batch => batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
+    new ClientBackend[F]:
+      def sendBatch(batch: Vector[Request]): F[Vector[Response]] =
+        batch.grouped(size).toVector.flatTraverse(inner.sendBatch)
 
 final case class Client[F[_]](backend: ClientBackend[F]) {
   def sendEither[O](call: Call[O])(using Applicative[F]): F[Either[Throwable, O]] =
@@ -30,6 +33,5 @@ final case class Client[F[_]](backend: ClientBackend[F]) {
       call.decodeBatch(result).runA(0)
     }
 
-  def send[O](call: Call[O])(using MonadThrow[F]): F[O] =
-    sendEither(call).rethrow
+  def send[O](call: Call[O])(using MonadThrow[F]): F[O] = sendEither(call).rethrow
 }

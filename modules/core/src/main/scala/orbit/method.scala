@@ -7,17 +7,17 @@ import io.circe.syntax.*
 import cats.syntax.all.*
 import cats.Applicative
 
-sealed trait Method[In <: Tuple, Err, Out] {
+sealed trait Method[Params <: Tuple, Err, Out] {
   def name: String
-  def params: Vector[Param[?]]
+  def params: Params
 
-  def handle[F[_]: Applicative](
-      f: In => F[Either[Call.Failure[Err], Out]]
-  )(using ParamDecoder[In], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
+  def handleF[F[_]: Applicative](
+      f: AllParams.Values[Params] => F[Either[Call.Failure[Err], Out]]
+  )(using Decoder[AllParams.Values[Params]], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
     server.MethodHandle(
       this,
       request =>
-        request.params.decodeParams[In] match
+        request.params.as[AllParams.Values[Params]] match
           case Right(input) =>
             f(input).map:
               case Right(success) => Response.Success(request.id, success.asJson)
@@ -26,60 +26,118 @@ sealed trait Method[In <: Tuple, Err, Out] {
             val data = FailureData(-32602, s"Invalid params: ${error.message}", None)
             Response.Failure(request.id, data).pure
     )
+
+  inline def callF(using
+      Encoder.AsArray[AllParams.Values[Params]],
+      Decoder[Err],
+      Decoder[Out]
+  ): AllParams.Values[Params] => Call[Either[Call.Failure[Err], Out]] =
+    inputs => Call.Single(name, inputs.asJson)
 }
 
 object Method {
-  def apply(name: String): NoParams[Json, Json] =
-    NoParams(name)
 
-  case class NoParams[Err, Out](name: String) extends Method[EmptyTuple, Err, Out]:
-    def params: Vector[Param[?]] = Vector.empty
+  def apply(name: String): NoParams[EmptyTuple, Json, Json] =
+    NoParams(name, EmptyTuple)
 
-    def output[O]: NoParams[Err, O] = copy()
-    def error[E]: NoParams[E, Out]  = copy()
+  case class NoParams[Params <: Tuple, Err, Out](name: String, params: Params) extends Method[Params, Err, Out]:
+    def output[O]: NoParams[Params, Err, O] = copy()
+    def error[E]: NoParams[Params, E, Out]  = copy()
 
-    def param[I](param: Param[I]): OneParam[I, Err, Out] =
-      OneParam(name, param)
+    def param[I](param: Param.Var[I]): OneParam[Tuple.Append[Params, Param.Var[I]], Err, Out] =
+      OneParam(name, params :* param)
 
-    def call(using Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, Vector.empty)
+    def param[I](param: Param.Const[I]): OneParam[Tuple.Append[Params, Param.Const[I]], Err, Out] =
+      OneParam(name, params :* param)
 
-  case class OneParam[In, Err, Out](name: String, param: Param[?]) extends Method[In *: EmptyTuple, Err, Out]:
-    def params: Vector[Param[?]] = Vector(param)
+    given Encoder.AsArray[AllParams.Values[Params]] = Encoder.AsArray.instance(_ => Vector.empty)
 
-    def output[O]: OneParam[In, Err, O] = copy()
-    def error[E]: OneParam[In, E, Out]  = copy()
+    given (using ev: EmptyTuple =:= AllParams.Values[Params]): Decoder[AllParams.Values[Params]] =
+      EmptyTuple.pure[Decoder].map(ev.apply)
 
-    def param[I](next: Param[I]): WithParams[In *: I *: EmptyTuple, Err, Out] =
-      WithParams(name, Vector(param, next))
+    given Decoder[EmptyTuple] = EmptyTuple.pure[Decoder]
 
-    def call(input: In)(using Encoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, Vector(input.asJson))
+    inline def handle[F[_]: Applicative](
+        f: F[Either[Call.Failure[Err], Out]]
+    )(using
+        EmptyTuple =:= AllParams.Values[Params],
+        Encoder[Err],
+        Encoder[Out]
+    ): server.MethodHandle[F] =
+      handleF(_ => f)
 
-  case class WithParams[In <: Tuple, Err, Out](name: String, params: Vector[Param[?]]) extends Method[In, Err, Out]:
-    def output[O]: WithParams[In, Err, O] = copy()
-    def error[E]: WithParams[In, E, Out]  = copy()
+    inline def call(using
+        EmptyTuple =:= AllParams.Values[Params],
+        Decoder[Err],
+        Decoder[Out]
+    ): Call[Either[Call.Failure[Err], Out]] =
+      callF(EmptyTuple)
 
-    def call(
-        input: In
-    )(using ParamEncoder[In], Decoder[Err], Decoder[Out]): Call[Either[Call.Failure[Err], Out]] =
-      Call.Single(name, input.encodeParams)
+  case class OneParam[Params <: Tuple, Err, Out](name: String, params: Params) extends Method[Params, Err, Out]:
+    def output[O]: OneParam[Params, Err, O] = copy()
+    def error[E]: OneParam[Params, E, Out]  = copy()
 
-    def param[I](param: Param[I]): WithParams[Tuple.Append[In, I], Err, Out] =
-      copy(params = params.appended(param))
+    def param[I](param: Param.Var[I]): WithParams[Tuple.Append[Params, Param.Var[I]], Err, Out] =
+      WithParams(name, params :* param)
+
+    def param[I](param: Param.Const[I]): WithParams[Tuple.Append[Params, Param.Const[I]], Err, Out] =
+      WithParams(name, params :* param)
+
+    inline def call[I](using
+        (I *: EmptyTuple) =:= AllParams.Values[Params],
+        Encoder.AsArray[AllParams.Values[Params]],
+        Decoder[Err],
+        Decoder[Out]
+    ): I => Call[Either[Call.Failure[Err], Out]] = input => callF(input *: EmptyTuple)
+
+    inline def handle[F[_]: Applicative](
+        f: AllParams.Values[Params] => F[Either[Call.Failure[Err], Out]]
+    )(using Decoder[AllParams.Values[Params]], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
+      handleF(f)
+
+  case class WithParams[Params <: Tuple, Err, Out](name: String, params: Params) extends Method[Params, Err, Out]:
+    def output[O]: WithParams[Params, Err, O] = copy()
+    def error[E]: WithParams[Params, E, Out]  = copy()
+
+    def param[I](param: Param.Var[I]): WithParams[Tuple.Append[Params, Param.Var[I]], Err, Out] =
+      WithParams(name, params :* param)
+
+    def param[I](param: Param.Const[I]): WithParams[Tuple.Append[Params, Param.Const[I]], Err, Out] =
+      WithParams(name, params :* param)
+
+    inline def call(using
+        Encoder.AsArray[AllParams.Values[Params]],
+        Decoder[Err],
+        Decoder[Out]
+    ): AllParams.Values[Params] => Call[Either[Call.Failure[Err], Out]] = callF
+
+    inline def handle[F[_]: Applicative](
+        f: AllParams.Values[Params] => F[Either[Call.Failure[Err], Out]]
+    )(using Decoder[AllParams.Values[Params]], Encoder[Err], Encoder[Out]): server.MethodHandle[F] =
+      handleF(f)
 
 }
 
-final case class Param[I](
-    name: Option[String],
-    description: Option[String]
-) {
-  def name(value: String): Param[I] = copy(name = Some(value))
+enum Param[-I]:
+  case Const[I](name: Option[String], desc: Option[String], value: I) extends Param[I]
+  case Var[I](name: Option[String], desc: Option[String])             extends Param[I]
 
-  def description(value: String): Param[I] = copy(description = Some(value))
+object Param:
 
-}
+  extension [I](param: Var[I])
+    def name(name: String): Var[I]  = param.copy(name = Some(name))
+    def desc(desc: String): Var[I]  = param.copy(desc = Some(desc))
+    def default(value: I): Const[I] = Const(param.name, param.desc, value)
 
-object Param {
-  def apply[I]: Param[I] = Param(None, None)
-}
+  extension [I](param: Const[I])
+    def name(name: String): Const[I] = param.copy(name = Some(name))
+    def desc(desc: String): Const[I] = param.copy(desc = Some(desc))
+    def default(value: I): Const[I]  = param.copy(value = value)
+
+  def apply[I]: Var[I] = Var(None, None)
+
+object AllParams:
+  type Values[T <: Tuple] <: Tuple = T match
+    case EmptyTuple             => EmptyTuple
+    case Param.Const[a] *: tail => a *: Values[tail]
+    case Param.Var[a] *: tail   => a *: Values[tail]
