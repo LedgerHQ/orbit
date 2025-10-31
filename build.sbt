@@ -33,7 +33,7 @@ lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"  
 lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.12.0"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
-lazy val `http4s-version` = "0.23.32"
+lazy val `http4s-version` = "0.23.33"
 
 lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % `http4s-version`
 lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s-version`
