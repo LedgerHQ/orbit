@@ -13,7 +13,7 @@ jobs:
     name: update dependency graph
     runs-on: ledgerhq-shared-medium
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
       - uses: scalacenter/sbt-dependency-submission@v3
         with:
           token: "${{ secrets.CI_BOT_TOKEN }}"
