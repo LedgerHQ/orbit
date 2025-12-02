@@ -1,7 +1,7 @@
 package orbit.server
 
 import cats.syntax.all.*
-import cats.{Applicative, CommutativeApplicative, MonadThrow, Parallel}
+import cats.{Applicative, CommutativeApplicative, Monad, MonadThrow, Parallel}
 import io.circe.syntax.*
 import io.circe.{Decoder, Json}
 import orbit.*
@@ -44,11 +44,10 @@ object Service:
   def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(router.dispatch)
+      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
 
-      def handleSingle(request: Request): F[Response] = router.dispatch(request)
-
-  def parallel[F[_]](router: MethodRouter[F])(using Parallel.Aux[F, F], CommutativeApplicative[F]): Service[F] =
+  def parallel[F[_]: {Applicative, CommutativeApplicative, Monad}](router: MethodRouter[F]): Service[F] =
+    given Parallel.Aux[F, F] = Parallel.identity[F]
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.parUnorderedTraverse(router.dispatch)
-
-      def handleSingle(request: Request): F[Response] = router.dispatch(request)
+      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)

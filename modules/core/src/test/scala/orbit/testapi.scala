@@ -1,8 +1,9 @@
 package orbit
 
 import cats.Id
-import server.*
-import client.*
+import orbit.client.*
+import orbit.server.*
+
 import scala.util.Random
 
 trait TestApi {
@@ -36,7 +37,7 @@ trait TestApi {
     .param(Param[Boolean].default(true))
     .output[Int]
 
-  val router = MethodRouter[Id]
+  val router: MethodRouter[Id] = MethodRouter[Id]
     .add(constZero.handle(Right(0)))
     .add(increment.handle(i => Right(i.head + 1)))
     .add(add.handle((a, b) => Right(a + b)))
@@ -49,9 +50,9 @@ trait TestApi {
       def handleSingle(request: Request)         = service.handleSingle(request)
       def handleBatch(requests: Vector[Request]) = service.handleBatch(random.shuffle(requests))
 
-  val seed    = 123456789123456789L
-  val service = shuffled(seed)(Service.sequential(router))
+  val seed = 123456789123456789L
 
-  val client = Client(ClientBackend.fromService(service))
+  val seqClient = Client(ClientBackend.fromService(shuffled(seed)(Service.sequential(router))))
+  val parClient = Client(ClientBackend.fromService(shuffled(seed)(Service.parallel(router))))
 
 }
