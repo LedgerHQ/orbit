@@ -1,14 +1,10 @@
 package orbit.server
 
-import orbit.*
-import cats.Applicative
-import cats.Parallel
 import cats.syntax.all.*
-import cats.CommutativeMonad
-import io.circe.Json
-import io.circe.Decoder
+import cats.{Applicative, CommutativeApplicative, MonadThrow, Parallel}
 import io.circe.syntax.*
-import cats.MonadThrow
+import io.circe.{Decoder, Json}
+import orbit.*
 
 type AnyMethod = Method[?, ?, ?]
 
@@ -36,6 +32,7 @@ object MethodRouter:
 
 trait Service[F[_]]:
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
+
   def handleSingle(request: Request): F[Response]
 
   def handle(request: Json)(using MonadThrow[F], JRPCVersion): F[Decoder.Result[Json]] =
@@ -47,13 +44,11 @@ object Service:
   def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(router.dispatch)
-      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
 
-  // Parallel.Aux[M, M] can not be found if M is CommutativeMonad
-  // Even though the Monad[M] instance can be correctly resolved
-  given [M[_]](using CommutativeMonad[M]): Parallel.Aux[M, M] = Parallel.identity[M]
+      def handleSingle(request: Request): F[Response] = router.dispatch(request)
 
-  def parallel[F[_]](router: MethodRouter[F])(using CommutativeMonad[F]): Service[F] =
+  def parallel[F[_]](router: MethodRouter[F])(using Parallel.Aux[F, F], CommutativeApplicative[F]): Service[F] =
     new Service[F]:
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.parUnorderedTraverse(router.dispatch)
-      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
+
+      def handleSingle(request: Request): F[Response] = router.dispatch(request)
