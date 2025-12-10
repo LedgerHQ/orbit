@@ -10,6 +10,7 @@ hs_err_pid*
 .metals
 .vscode
 .idea
+metals.sbt
 
 # target folders
 target

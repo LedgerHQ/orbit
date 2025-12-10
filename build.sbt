@@ -55,8 +55,7 @@ lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
 lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.37"
 lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.37"
 
-lazy val root = project
-  .in(file("."))
+lazy val root = (project in file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
   .aggregate(`orbit-core`, `orbit-http4s`, `orbit-fs2-data`, `orbit-otel4s`, `orbit-batcher`, `orbit-it`)
 
@@ -64,8 +63,7 @@ lazy val `orbit-core` = project
   .in(file("modules/core"))
   .settings(libraryDependencies ++= Seq(cats, circe, `circe-parser` % Test, munit % Test))
 
-lazy val `orbit-http4s` = project
-  .in(file("modules/http4s"))
+lazy val `orbit-http4s` = (project in file("modules/http4s"))
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -78,8 +76,18 @@ lazy val `orbit-http4s` = project
     )
   )
 
-lazy val `orbit-fs2-data` = project
-  .in(file("modules/fs2-data"))
+lazy val `orbit-jdkhttp` = (project in file("modules/jdkhttp"))
+  .dependsOn(`orbit-core`)
+  .settings(
+    libraryDependencies ++= Seq(
+      `circe-parser`,
+      `munit`             % Test,
+      `munit-cats-effect` % Test,
+      `circe-literal`     % Test
+    )
+  )
+
+lazy val `orbit-fs2-data` = (project in file("modules/fs2-data"))
   .dependsOn(`orbit-core`, `orbit-http4s`)
   .settings(
     libraryDependencies ++= Seq(
@@ -92,8 +100,7 @@ lazy val `orbit-fs2-data` = project
     )
   )
 
-lazy val `orbit-otel4s` = project
-  .in(file("modules/otel4s"))
+lazy val `orbit-otel4s` = (project in file("modules/otel4s"))
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -106,8 +113,7 @@ lazy val `orbit-otel4s` = project
     )
   )
 
-lazy val `orbit-batcher` = project
-  .in(file("modules/batcher"))
+lazy val `orbit-batcher` = (project in file("modules/batcher"))
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -118,8 +124,7 @@ lazy val `orbit-batcher` = project
     )
   )
 
-lazy val `orbit-it` = project
-  .in(file("tests/it"))
+lazy val `orbit-it` = (project in file("tests/it"))
   .dependsOn(`orbit-core`, `orbit-http4s`)
   .settings(publish := false, publishLocal := false)
   .settings(
