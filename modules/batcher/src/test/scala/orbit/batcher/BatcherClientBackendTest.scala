@@ -1,5 +1,6 @@
 package orbit.batcher
 
+import cats.MonadThrow
 import cats.effect.*
 import cats.effect.std.Random
 import cats.effect.testkit.TestControl
@@ -12,9 +13,9 @@ import orbit.server.{MethodRouter, Service}
 import orbit.{Method, Param, Request, Response, given}
 
 import java.util.UUID
-import scala.util.chaining.*
 import scala.concurrent.duration.*
 import scala.language.postfixOps
+import scala.util.chaining.*
 
 class BatcherClientBackendTest extends CatsEffectSuite:
 
@@ -84,7 +85,7 @@ class BatcherClientBackendTest extends CatsEffectSuite:
         .pipe(TestControl.executeEmbed(_))
     }
 
-  extension [F[_]](service: Service[F])
+  extension [F[_]: MonadThrow](service: Service[F])
     def shuffled(seed: Long): Service[F] =
       val random = scala.util.Random(seed)
       new Service[F]:

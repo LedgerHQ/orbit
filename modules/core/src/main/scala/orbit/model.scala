@@ -1,8 +1,7 @@
 package orbit
 
+import io.circe.*
 import io.circe.Decoder.Result
-import io.circe.HCursor
-import io.circe.{Decoder, DecodingFailure, Encoder, Json}
 import io.circe.syntax.*
 
 enum JRPCVersion(val strValue: String):
@@ -51,6 +50,13 @@ enum Response extends Message:
   case Failure(id: Int, error: FailureData)
 
 final case class FailureData(code: Int, message: String, data: Option[Json])
+
+object FailureData:
+  def invalidRequest(message: String, data: Option[Json])    = FailureData(-32600, message, data)
+  def methodNotFound(message: String, data: Option[Json])    = FailureData(-32601, message, data)
+  def invalidParameters(message: String, data: Option[Json]) = FailureData(-32602, message, data)
+  def internalError(message: String, data: Option[Json])     = FailureData(-32603, message, data)
+  def parseError(message: String, data: Option[Json])        = FailureData(-32700, message, data)
 
 object Response:
 

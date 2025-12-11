@@ -1,11 +1,9 @@
 package orbit
 
-import io.circe.Encoder
-import io.circe.Decoder
-import io.circe.Json
-import io.circe.syntax.*
-import cats.syntax.all.*
 import cats.Applicative
+import cats.syntax.all.*
+import io.circe.{Decoder, Encoder, Json}
+import io.circe.syntax.*
 
 sealed trait Method[Params <: Tuple, Err, Out] {
   def name: String
@@ -23,7 +21,7 @@ sealed trait Method[Params <: Tuple, Err, Out] {
               case Right(success) => Response.Success(request.id, success.asJson)
               case Left(failure)  => Response.Failure(request.id, failure.toFailureData)
           case Left(error)  =>
-            val data = FailureData(-32602, s"Invalid params: ${error.message}", None)
+            val data = FailureData.invalidParameters(s"Invalid params: ${error.message}", None)
             Response.Failure(request.id, data).pure
     )
 
