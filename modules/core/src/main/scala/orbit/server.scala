@@ -40,11 +40,13 @@ trait Service[F[_]: MonadThrow]:
     else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
 
 object Service:
+  private def defaultFailureData: FailureData = FailureData.internalError("internal server error", None)
+
   def sequential[F[_]: MonadThrow](router: MethodRouter[F]): Service[F] =
     new Service[F]:
       def handleSingle(request: Request): F[Response] = router
         .dispatch(request)
-        .handleError(e => Response.Failure(request.id, FailureData.internalError(e.getMessage, None)))
+        .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(handleSingle)
 
@@ -54,6 +56,6 @@ object Service:
     new Service[M]:
       def handleSingle(request: Request): M[Response] = router
         .dispatch(request)
-        .handleError(e => Response.Failure(request.id, FailureData.internalError(e.getMessage, None)))
+        .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
       def handleBatch(requests: Vector[Request]): M[Vector[Response]] = requests.parUnorderedTraverse(handleSingle)

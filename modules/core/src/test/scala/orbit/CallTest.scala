@@ -38,4 +38,16 @@ class CallTest extends munit.FunSuite, TestApi {
     val batch = Call.batch((1 to 10).toList.map(increment.call(_).rethrow))
     assertEquals(client.sendEither(batch), Try(Right((2 to 11).toList)))
   }
+
+  test("server error call") {
+    assertEquals(client.sendEither(error.call), Try(Right(Left(Call.Failure(-32603, "internal server error", None)))))
+  }
+
+  test("errored batch using tupled calls") {
+    val batch = (constZero.call, error.call).tupled
+    assertEquals(
+      client.sendEither(batch),
+      Try(Right(Right(0), Left(Call.Failure(-32603, "internal server error", None))))
+    )
+  }
 }

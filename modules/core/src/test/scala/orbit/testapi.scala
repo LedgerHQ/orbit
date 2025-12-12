@@ -7,6 +7,9 @@ import scala.util.{Random, Try}
 
 trait TestApi {
 
+  val error = Method("error")
+    .output[Unit]
+
   val constZero = Method("zero")
     .output[Int]
 
@@ -37,6 +40,7 @@ trait TestApi {
     .output[Int]
 
   val router: MethodRouter[Try] = MethodRouter[Try]
+    .add(error.handle(Try(throw new Exception("error"))))
     .add(constZero.handle(Try(Right(0))))
     .add(increment.handle(i => Try(Right(i.head + 1))))
     .add(add.handle((a, b) => Try(Right(a + b))))
