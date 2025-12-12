@@ -31,8 +31,18 @@ object MethodRouter:
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
 
 trait Service[F[_]: MonadThrow]:
+  protected val _maxBatchSize: Int = Defaults.maxBatchSize
+
   def handleSingle(request: Request): F[Response]
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
+
+  private def _handleSingle(request: Request): F[Response]                 = handleSingle(request)
+  private def _handleBatch(requests: Vector[Request]): F[Vector[Response]] = handleBatch(requests)
+
+  def withMaxBatchSize(maxBatchSize: Int): Service[F] = new Service[F]:
+    override protected val _maxBatchSize: Int                       = maxBatchSize
+    def handleSingle(request: Request): F[Response]                 = _handleSingle(request)
+    def handleBatch(requests: Vector[Request]): F[Vector[Response]] = _handleBatch(requests)
 
   def handle(request: Json)(using JRPCVersion): F[Decoder.Result[Json]] =
     if request.isArray
@@ -44,19 +54,18 @@ object Service:
   private def batchLimitError(batchSize: Int, serverMaxBatchSize: Int): FailureData =
     FailureData(-32000, s"batch limit $serverMaxBatchSize exceeded, got $batchSize", None)
 
-  def sequential[F[_]: MonadThrow](router: MethodRouter[F], config: OrbitServerConfig): Service[F] =
+  def sequential[F[_]: MonadThrow](router: MethodRouter[F]): Service[F] =
     new Service[F]:
       def handleSingle(request: Request): F[Response] = router
         .dispatch(request)
         .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
       def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
-        if requests.length <= config.maxBatchSize then requests.traverse(handleSingle)
-        else Vector(Response.Failure(-1, batchLimitError(requests.length, config.maxBatchSize))).pure // TODO: None ?
+        if requests.length <= _maxBatchSize then requests.traverse(handleSingle)
+        else Vector(Response.Failure(-1, batchLimitError(requests.length, _maxBatchSize))).pure // TODO: None ?
 
   def parallel[M[_]: MonadThrow, F[_]](
-      router: MethodRouter[M],
-      config: OrbitServerConfig
+      router: MethodRouter[M]
   )(using Parallel.Aux[M, F], CommutativeApplicative[F]): Service[M] =
     new Service[M]:
       def handleSingle(request: Request): M[Response] = router
@@ -64,5 +73,5 @@ object Service:
         .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
       def handleBatch(requests: Vector[Request]): M[Vector[Response]] =
-        if requests.length <= config.maxBatchSize then requests.parUnorderedTraverse(handleSingle)
-        else Vector(Response.Failure(-1, batchLimitError(requests.length, config.maxBatchSize))).pure // TODO: None ?
+        if requests.length <= _maxBatchSize then requests.parUnorderedTraverse(handleSingle)
+        else Vector(Response.Failure(-1, batchLimitError(requests.length, _maxBatchSize))).pure // TODO: None ?

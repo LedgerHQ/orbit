@@ -76,7 +76,7 @@ class BatcherClientBackendTest extends CatsEffectSuite:
       echo
         .handle { case id *: EmptyTuple => id.asRight.pure[IO] }
         .pipe(MethodRouter[IO].add)
-        .pipe(router => Service.sequential(router, OrbitServerConfig.default))
+        .pipe(router => Service.sequential(router))
         .pipe(_.shuffled(0L)) // JSON-RPC spec allows server to respond in any order
         .pipe(ClientBackend.fromService(_))
         .pipe(BatcherClientBackend(settings))
