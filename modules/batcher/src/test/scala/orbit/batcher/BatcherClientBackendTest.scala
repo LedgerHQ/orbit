@@ -9,8 +9,8 @@ import io.circe.*
 import munit.{CatsEffectSuite, Location}
 import orbit.batcher.BatcherClientBackend.Settings
 import orbit.client.{Client, ClientBackend}
+import orbit.{*, given}
 import orbit.server.{MethodRouter, Service}
-import orbit.{Method, Param, Request, Response, given}
 
 import java.util.UUID
 import scala.concurrent.duration.*
@@ -76,7 +76,7 @@ class BatcherClientBackendTest extends CatsEffectSuite:
       echo
         .handle { case id *: EmptyTuple => id.asRight.pure[IO] }
         .pipe(MethodRouter[IO].add)
-        .pipe(Service.sequential(_))
+        .pipe(router => Service.sequential(router, OrbitServerConfig.default))
         .pipe(_.shuffled(0L)) // JSON-RPC spec allows server to respond in any order
         .pipe(ClientBackend.fromService(_))
         .pipe(BatcherClientBackend(settings))

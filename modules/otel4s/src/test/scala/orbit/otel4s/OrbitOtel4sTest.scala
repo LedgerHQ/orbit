@@ -1,16 +1,14 @@
 package orbit.otel4s
 
-import munit.CatsEffectSuite
-import org.typelevel.otel4s.sdk.testkit.OpenTelemetrySdkTestkit
-import cats.effect.IO
 import cats.Applicative
-import orbit.*
-import orbit.client.*
-import orbit.server.*
-import orbit.given
-import org.typelevel.otel4s.sdk.metrics.data.MetricData
-
+import cats.effect.IO
 import cats.syntax.all.*
+import munit.CatsEffectSuite
+import orbit.client.*
+import orbit.{*, given}
+import orbit.server.*
+import org.typelevel.otel4s.sdk.metrics.data.MetricData
+import org.typelevel.otel4s.sdk.testkit.OpenTelemetrySdkTestkit
 
 class OrbitOtel4sTest extends CatsEffectSuite {
 
@@ -29,7 +27,7 @@ class OrbitOtel4sTest extends CatsEffectSuite {
       .add(add.handle((lhs, rhs) => IO.pure(Right(lhs + rhs))))
       .add(concat.handle((lhs, rhs) => IO.pure(Right(lhs + rhs))))
 
-    val backend = ClientBackend.fromService(Service.sequential(router))
+    val backend = ClientBackend.fromService(Service.sequential(router, OrbitServerConfig.default))
   }
 
   val context = ResourceFunFixture(OpenTelemetrySdkTestkit.inMemory[IO]().evalMap { sdk =>

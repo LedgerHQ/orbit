@@ -40,22 +40,29 @@ trait Service[F[_]: MonadThrow]:
     else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
 
 object Service:
-  private def defaultFailureData: FailureData = FailureData.internalError("internal server error", None)
+  private def defaultFailureData: FailureData                                       = FailureData.internalError("internal server error", None)
+  private def batchLimitError(batchSize: Int, serverMaxBatchSize: Int): FailureData =
+    FailureData(-32000, s"batch limit $serverMaxBatchSize exceeded, got $batchSize", None)
 
-  def sequential[F[_]: MonadThrow](router: MethodRouter[F]): Service[F] =
+  def sequential[F[_]: MonadThrow](router: MethodRouter[F], config: OrbitServerConfig): Service[F] =
     new Service[F]:
       def handleSingle(request: Request): F[Response] = router
         .dispatch(request)
         .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
-      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(handleSingle)
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] =
+        if requests.length <= config.maxBatchSize then requests.traverse(handleSingle)
+        else Vector(Response.Failure(-1, batchLimitError(requests.length, config.maxBatchSize))).pure // TODO: None ?
 
   def parallel[M[_]: MonadThrow, F[_]](
-      router: MethodRouter[M]
+      router: MethodRouter[M],
+      config: OrbitServerConfig
   )(using Parallel.Aux[M, F], CommutativeApplicative[F]): Service[M] =
     new Service[M]:
       def handleSingle(request: Request): M[Response] = router
         .dispatch(request)
         .handleError(_ => Response.Failure(request.id, defaultFailureData))
 
-      def handleBatch(requests: Vector[Request]): M[Vector[Response]] = requests.parUnorderedTraverse(handleSingle)
+      def handleBatch(requests: Vector[Request]): M[Vector[Response]] =
+        if requests.length <= config.maxBatchSize then requests.parUnorderedTraverse(handleSingle)
+        else Vector(Response.Failure(-1, batchLimitError(requests.length, config.maxBatchSize))).pure // TODO: None ?

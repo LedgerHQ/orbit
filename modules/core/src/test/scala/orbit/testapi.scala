@@ -55,6 +55,6 @@ trait TestApi {
 
   val seed = 123456789123456789L
 
-  val client = Client(ClientBackend.fromService(shuffled(seed)(Service.sequential(router))))
+  val client = Client(ClientBackend.fromService(shuffled(seed)(Service.sequential(router, OrbitServerConfig.default))))
 
 }

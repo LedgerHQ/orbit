@@ -17,7 +17,7 @@ object JRPCVersion:
   }
 
 sealed trait Message:
-  def id: Int
+  def id: Int // TODO: Should be Option[Int] to handle global batch errors (i.e. batch limit exceeded)
 
 protected def ensureRPCVersion[A](decoder: Decoder[A])(using expectedVersion: JRPCVersion): Decoder[A] =
   expectedVersion match
