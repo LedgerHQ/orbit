@@ -1,7 +1,7 @@
 package orbit.server
 
 import cats.syntax.all.*
-import cats.{Applicative, CommutativeApplicative, Monad, MonadThrow, Parallel}
+import cats.{Applicative, CommutativeApplicative, MonadThrow, Parallel}
 import io.circe.syntax.*
 import io.circe.{Decoder, Json}
 import orbit.*
@@ -17,7 +17,7 @@ final case class MethodRouter[F[_]](handles: Vector[MethodHandle[F]]) {
     val table = handles.map(handle => (handle.method.name, handle.action)).toMap
 
     def orNotFound(request: Request): F[Response] =
-      val data = FailureData(-32601, s"Method not found (${request.method})", None)
+      val data = FailureData.methodNotFound(s"Method not found (${request.method})", None)
       Response.Failure(request.id, data).pure
 
     request => table.getOrElse(request.method, orNotFound)(request)
@@ -30,24 +30,32 @@ object MethodRouter:
 
   def apply[F[_]]: MethodRouter[F] = MethodRouter(Vector.empty)
 
-trait Service[F[_]]:
+trait Service[F[_]: MonadThrow]:
+  def handleSingle(request: Request): F[Response]
   def handleBatch(requests: Vector[Request]): F[Vector[Response]]
 
-  def handleSingle(request: Request): F[Response]
-
-  def handle(request: Json)(using MonadThrow[F], JRPCVersion): F[Decoder.Result[Json]] =
+  def handle(request: Json)(using JRPCVersion): F[Decoder.Result[Json]] =
     if request.isArray
     then request.as[Vector[Request]].traverse(batch => handleBatch(batch).map(_.asJson))
     else request.as[Request].traverse(single => handleSingle(single).map(_.asJson))
 
 object Service:
-  def sequential[F[_]: Applicative](router: MethodRouter[F]): Service[F] =
-    new Service[F]:
-      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(router.dispatch)
-      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
+  private def defaultFailureData: FailureData = FailureData.internalError("internal server error", None)
 
-  def parallel[F[_]: {Applicative, CommutativeApplicative, Monad}](router: MethodRouter[F]): Service[F] =
-    given Parallel.Aux[F, F] = Parallel.identity[F]
+  def sequential[F[_]: MonadThrow](router: MethodRouter[F]): Service[F] =
     new Service[F]:
-      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.parUnorderedTraverse(router.dispatch)
-      def handleSingle(request: Request): F[Response]                 = router.dispatch(request)
+      def handleSingle(request: Request): F[Response] = router
+        .dispatch(request)
+        .handleError(_ => Response.Failure(request.id, defaultFailureData))
+
+      def handleBatch(requests: Vector[Request]): F[Vector[Response]] = requests.traverse(handleSingle)
+
+  def parallel[M[_]: MonadThrow, F[_]](
+      router: MethodRouter[M]
+  )(using Parallel.Aux[M, F], CommutativeApplicative[F]): Service[M] =
+    new Service[M]:
+      def handleSingle(request: Request): M[Response] = router
+        .dispatch(request)
+        .handleError(_ => Response.Failure(request.id, defaultFailureData))
+
+      def handleBatch(requests: Vector[Request]): M[Vector[Response]] = requests.parUnorderedTraverse(handleSingle)

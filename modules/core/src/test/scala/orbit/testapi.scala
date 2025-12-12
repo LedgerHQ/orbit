@@ -1,12 +1,14 @@
 package orbit
 
-import cats.Id
 import orbit.client.*
 import orbit.server.*
 
-import scala.util.Random
+import scala.util.{Random, Try}
 
 trait TestApi {
+
+  val error = Method("error")
+    .output[Unit]
 
   val constZero = Method("zero")
     .output[Int]
@@ -37,22 +39,22 @@ trait TestApi {
     .param(Param[Boolean].default(true))
     .output[Int]
 
-  val router: MethodRouter[Id] = MethodRouter[Id]
-    .add(constZero.handle(Right(0)))
-    .add(increment.handle(i => Right(i.head + 1)))
-    .add(add.handle((a, b) => Right(a + b)))
-    .add(div.handle((a, b) => Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None))))
-    .add(min3.handle((a, b, c) => Right(a.min(b).min(c))))
+  val router: MethodRouter[Try] = MethodRouter[Try]
+    .add(error.handle(Try(throw new Exception("error"))))
+    .add(constZero.handle(Try(Right(0))))
+    .add(increment.handle(i => Try(Right(i.head + 1))))
+    .add(add.handle((a, b) => Try(Right(a + b))))
+    .add(div.handle((a, b) => Try(Either.cond(b != 0, a / b, Call.Failure(-32602, "Division by zero", None)))))
+    .add(min3.handle((a, b, c) => Try(Right(a.min(b).min(c)))))
 
-  def shuffled(seed: Long)(service: Service[Id]): Service[Id] =
+  def shuffled(seed: Long)(service: Service[Try]): Service[Try] =
     val random = Random(seed)
-    new Service[Id]:
+    new Service[Try]:
       def handleSingle(request: Request)         = service.handleSingle(request)
       def handleBatch(requests: Vector[Request]) = service.handleBatch(random.shuffle(requests))
 
   val seed = 123456789123456789L
 
-  val seqClient = Client(ClientBackend.fromService(shuffled(seed)(Service.sequential(router))))
-  val parClient = Client(ClientBackend.fromService(shuffled(seed)(Service.parallel(router))))
+  val client = Client(ClientBackend.fromService(shuffled(seed)(Service.sequential(router))))
 
 }
