@@ -9,12 +9,13 @@ import scala.concurrent.duration.*
 import scala.jdk.DurationConverters.*
 import io.circe.syntax.*
 import java.net.http.HttpResponse
+import java.util.concurrent.CompletableFuture
 
 type Failable[A] = Either[Throwable, A]
 
 object JdkHttpClientBackend:
 
-  def apply(
+  def sync(
       client: HttpClient,
       uri: URI,
       timeout: FiniteDuration,
@@ -39,3 +40,31 @@ object JdkHttpClientBackend:
         if response.statusCode() != 200
         then Left(Exception(s"HTTP ${response.statusCode()}: ${response.body().take(200)}"))
         else io.circe.parser.decode[Vector[Response]](response.body())
+
+  def async(
+      client: HttpClient,
+      uri: URI,
+      timeout: FiniteDuration,
+      version: JRPCVersion = JRPCVersion.V2
+  ): ClientBackend[CompletableFuture] =
+
+    given JRPCVersion = version
+
+    val requestBuilder = HttpRequest
+      .newBuilder(uri)
+      .setHeader("Content-Type", "application/json")
+      .timeout(timeout.toJava)
+
+    new ClientBackend[CompletableFuture]:
+      def sendBatch(batch: Vector[Request]): CompletableFuture[Vector[Response]] =
+        val body = HttpRequest.BodyPublishers.ofString(batch.asJson.noSpaces)
+
+        val request = requestBuilder.POST(body).build()
+
+        val future = client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+
+        future.thenApply: response =>
+          if response.statusCode() != 200 then
+            throw Exception(s"HTTP ${response.statusCode()}: ${response.body().take(200)}")
+
+          io.circe.parser.decode[Vector[Response]](response.body()).fold(throw _, identity)
