@@ -57,7 +57,15 @@ lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1
 
 lazy val root = (project in file("."))
   .settings(name := "orbit", publish := false, publishLocal := false)
-  .aggregate(`orbit-core`, `orbit-http4s`, `orbit-fs2-data`, `orbit-otel4s`, `orbit-batcher`, `orbit-it`)
+  .aggregate(
+    `orbit-core`,
+    `orbit-http4s`,
+    `orbit-fs2-data`,
+    `orbit-otel4s`,
+    `orbit-batcher`,
+    `orbit-it`,
+    `orbit-jdkhttp`
+  )
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))

@@ -13,21 +13,28 @@ import java.util.concurrent.CompletableFuture
 
 type Failable[A] = Either[Throwable, A]
 
-object JdkHttpClientBackend:
-
-  def sync(
-      client: HttpClient,
-      uri: URI,
-      timeout: FiniteDuration,
-      version: JRPCVersion = JRPCVersion.V2
-  ): ClientBackend[Failable] =
-
-    given JRPCVersion = version
-
-    val requestBuilder = HttpRequest
+case class JdkHttpClientConfig(
+    uri: URI,
+    timeout: FiniteDuration,
+    version: JRPCVersion = JRPCVersion.V2,
+    additionalHeaders: Seq[(String, String)] = Seq.empty
+):
+  def newRequestBuilder: HttpRequest.Builder =
+    val initial = HttpRequest
       .newBuilder(uri)
       .setHeader("Content-Type", "application/json")
       .timeout(timeout.toJava)
+
+    additionalHeaders.foldLeft(initial):
+      case (builder, (name, value)) => builder.setHeader(name, value)
+
+object JdkHttpClientBackend:
+
+  def sync(client: HttpClient, config: JdkHttpClientConfig): ClientBackend[Failable] =
+
+    given JRPCVersion = config.version
+
+    val requestBuilder = config.newRequestBuilder
 
     new ClientBackend[Failable]:
       def sendBatch(batch: Vector[Request]): Failable[Vector[Response]] =
@@ -41,19 +48,11 @@ object JdkHttpClientBackend:
         then Left(Exception(s"HTTP ${response.statusCode()}: ${response.body().take(200)}"))
         else io.circe.parser.decode[Vector[Response]](response.body())
 
-  def async(
-      client: HttpClient,
-      uri: URI,
-      timeout: FiniteDuration,
-      version: JRPCVersion = JRPCVersion.V2
-  ): ClientBackend[CompletableFuture] =
+  def async(client: HttpClient, config: JdkHttpClientConfig): ClientBackend[CompletableFuture] =
 
-    given JRPCVersion = version
+    given JRPCVersion = config.version
 
-    val requestBuilder = HttpRequest
-      .newBuilder(uri)
-      .setHeader("Content-Type", "application/json")
-      .timeout(timeout.toJava)
+    val requestBuilder = config.newRequestBuilder
 
     new ClientBackend[CompletableFuture]:
       def sendBatch(batch: Vector[Request]): CompletableFuture[Vector[Response]] =
