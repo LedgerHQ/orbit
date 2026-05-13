@@ -50,7 +50,7 @@ lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-expe
 lazy val `munit`             = "org.scalameta" %% "munit"             % "1.2.1"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
 
-lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.18"
 
 lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.37"
 lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.37"
