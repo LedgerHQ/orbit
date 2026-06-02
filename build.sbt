@@ -21,19 +21,19 @@ inThisBuild(
 )
 
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
-lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.3"
+lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.7.0"
 
 lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.15"
 lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.15"
 lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.15"
 
-lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.2"
+lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.13.0"
 
-lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.12.0"
-lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.12.0"
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.13.0"
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.13.0"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
-lazy val `http4s-version` = "0.23.33"
+lazy val `http4s-version` = "0.23.34"
 
 lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % `http4s-version`
 lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s-version`
@@ -47,10 +47,10 @@ lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"
 lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % `otel4s-version`
 lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % `otel4s-version`
 
-lazy val `munit`             = "org.scalameta" %% "munit"             % "1.2.1"
-lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.1.0"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.2.4"
+lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.2.0"
 
-lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.18"
 
 lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.37"
 lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.37"
