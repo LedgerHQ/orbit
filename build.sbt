@@ -40,10 +40,11 @@ lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s
 lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s-version`
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
 
-lazy val `otel4s-version` = "0.14.0"
+lazy val `otel4s-version`     = "0.15.1"
+lazy val `otel4s-sdk-version` = "0.17.0"
 
 lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % `otel4s-version`
-lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-version`
+lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-sdk-version`
 lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % `otel4s-version`
 lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % `otel4s-version`
 
