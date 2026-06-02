@@ -7,6 +7,7 @@ hs_err_pid*
 # ide and metals stuff
 .bloop
 .bsp
+.cursor
 .metals
 .vscode
 .idea
