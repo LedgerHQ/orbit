@@ -84,7 +84,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def requestAttributes(req: Request): Vector[Attribute[?]] =
     Vector(
-      Attribute(RpcSystem, "jsonrpc"),
+      Attribute("rpc.system.name", "jsonrpc"),
       Attribute(RpcMethod, req.method),
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
       Attribute(RpcMessageId, req.id.toLong),
@@ -94,8 +94,8 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def failureAttributes(error: FailureData): Vector[Attribute[?]] =
     Vector(
-      Attribute(RpcJsonrpcErrorCode, error.code.toLong),
-      Attribute(RpcJsonrpcErrorMessage, error.message)
+      Attribute("rpc.response.status_code", error.code.toString),
+      Attribute("error.message", error.message)
     ) ++ error.data.map(e => Attribute("rpc.jsonrpc.error_data", e.noSpaces))
 
   def responseEventAttributes(res: Response): Vector[Attribute[?]] =
