@@ -1,8 +1,16 @@
 inThisBuild(
   Seq(
-    resolvers += Resolver.githubPackages("LedgerHQ"),
-    githubOwner                            := "LedgerHQ",
-    githubRepository                       := "orbit",
+    // GitHub Packages – native sbt credentials (no plugin required)
+    resolvers += "GitHub LedgerHQ" at "https://maven.pkg.github.com/_/",
+    credentials += Credentials(
+      "GitHub Package Registry",
+      "maven.pkg.github.com",
+      "_",
+      sys.env.getOrElse("GITHUB_TOKEN", "")
+    ),
+    publishTo := Some(
+      "GitHub Package Registry" at "https://maven.pkg.github.com/LedgerHQ/orbit"
+    ),
     organization                           := "co.ledger.orbit",
     organizationName                       := "Ledger",
     organizationHomepage                   := Some(url("https://www.ledger.com")),
