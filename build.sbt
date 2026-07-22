@@ -1,7 +1,7 @@
 inThisBuild(
   Seq(
     // GitHub Packages – native sbt credentials (no plugin required)
-    resolvers += "GitHub LedgerHQ" at "https://maven.pkg.github.com/_/",
+    resolvers += "GitHub LedgerHQ" at "https://maven.pkg.github.com/LedgerHQ/orbit",
     credentials += Credentials(
       "GitHub Package Registry",
       "maven.pkg.github.com",
