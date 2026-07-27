@@ -83,13 +83,16 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def requestAttributes(req: Request): Vector[Attribute[?]] =
+    @annotation.nowarn("msg=deprecated")
+    def deprecatedAttrs = Vector(
+      Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
+      Attribute(RpcMessageId, req.id.toLong)
+    )
     Vector(
       Attribute("rpc.system.name", "jsonrpc"),
       Attribute(RpcMethod, req.method),
-      Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
-      Attribute(RpcMessageId, req.id.toLong),
       Attribute("rpc.jsonrpc.params", shortPrint(req.params))
-    )
+    ) ++ deprecatedAttrs
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def failureAttributes(error: FailureData): Vector[Attribute[?]] =
