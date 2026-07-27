@@ -86,7 +86,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
     @annotation.nowarn("msg=deprecated")
     def deprecatedAttrs = Vector(
       Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
-      Attribute(RpcMessageId, req.id.toLong),
+      Attribute(RpcMessageId, req.id.toLong)
     )
     Vector(
       Attribute("rpc.system.name", "jsonrpc"),
