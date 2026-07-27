@@ -78,7 +78,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => successMetricsAttributes
+      case _: Response.Success => successMetricsAttributes
       case res: Response.Failure => failureMetricsAttributes(res)
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
@@ -100,7 +100,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseEventAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => Vector.empty
+      case _: Response.Success => Vector.empty
       case res: Response.Failure => failureAttributes(res.error)
 
   new ClientBackend[F]:

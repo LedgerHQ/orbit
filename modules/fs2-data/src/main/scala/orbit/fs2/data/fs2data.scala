@@ -71,7 +71,7 @@ object fs2data:
         case (None, _)                                           => none.pure
         case (Some(field), token @ StartObject)                  => field.noOutput.increaseDepth.emit(token)
         case (Some(field), token @ EndObject) if field.depth > 0 => field.noOutput.decreaseDepth.emit(token)
-        case (Some(field), token @ EndObject)                    => field.noOutput.close
+        case (Some(field), EndObject)                            => field.noOutput.close
         case (Some(field), Key(key)) if field.depth == 0         => field.noOutput.close *> Field.open(key)
         case (Some(field), token)                                => field.noOutput.emit(token)
       }
@@ -103,6 +103,6 @@ object fs2data:
 
     def emptyIf(pipe: Pipe[F, Token, Boolean]): JsonStream[F] =
       stream.peekWith(pipe).pipe(Stream.eval).flatMap {
-        case (true, s)  => Stream.empty
+        case (true, _)  => Stream.empty
         case (false, s) => s
       }

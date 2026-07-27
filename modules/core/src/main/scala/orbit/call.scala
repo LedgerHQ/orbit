@@ -59,9 +59,9 @@ object Call {
     def decodeBatch(response: Map[Int, Response]): DecodeT[Either[Failure[E], O]] =
       StateT { index =>
         val decoded = response(index) match
-          case Response.Success(id, result) =>
+          case Response.Success(_, result) =>
             result.as[O].map(Either.right)
-          case Response.Failure(id, error)  =>
+          case Response.Failure(_, error)  =>
             error.data
               .traverse(_.as[E])
               .map(err => Left(Failure(error.code, error.message, err)))
