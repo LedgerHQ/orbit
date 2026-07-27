@@ -58,9 +58,8 @@ class BatcherClientBackendTest extends CatsEffectSuite:
 
   test("several concurrent orbit calls submitted at random times") { client =>
     for
-      in   <- (0 to 10 * settings.maxBatchSize).toList.traverse(_ => IO.randomUUID)
-      sleep = Random[IO].betweenLong(0, 10 * settings.maxWaitTime.toMillis).map(_.millis).flatMap(IO.sleep)
-      out  <- in.parUnorderedTraverse(id => client.send(echo.call(id)).rethrow)
+      in  <- (0 to 10 * settings.maxBatchSize).toList.traverse(_ => IO.randomUUID)
+      out <- in.parUnorderedTraverse(id => client.send(echo.call(id)).rethrow)
     yield assertEquals(in.toSet, out.toSet)
   }
 
