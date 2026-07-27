@@ -2,7 +2,6 @@ package orbit.batcher
 
 import cats.MonadThrow
 import cats.effect.*
-import cats.effect.std.Random
 import cats.effect.testkit.TestControl
 import cats.syntax.all.*
 import io.circe.*
@@ -13,13 +12,9 @@ import orbit.server.{MethodRouter, Service}
 import orbit.{Method, Param, Request, Response, given}
 
 import java.util.UUID
-import scala.concurrent.duration.*
-import scala.language.postfixOps
 import scala.util.chaining.*
 
 class BatcherClientBackendTest extends CatsEffectSuite:
-
-  private given Random[IO] = Random.javaUtilConcurrentThreadLocalRandom
 
   private val echo = Method("echo").param(Param[UUID]).output[UUID]
 
