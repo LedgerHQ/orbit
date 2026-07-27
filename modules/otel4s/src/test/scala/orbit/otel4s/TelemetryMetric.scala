@@ -35,7 +35,7 @@ object TelemetryMetric {
           histogram.points.toVector.flatMap(_.stats.map(_.sum))
         )
 
-      case _: MetricPoints.ExponentialHistogramImpl =>
+      case _: MetricPoints.ExponentialHistogram =>
         sys.error(s"Unexpected ExponentialHistogram metric: ${metric.name}")
     }
 
