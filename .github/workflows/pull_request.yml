@@ -14,7 +14,7 @@ jobs:
       - name: Add author
         timeout-minutes: 10
         continue-on-error: true
-        uses: toshimaru/auto-author-assign@v2.1.1
+        uses: toshimaru/auto-author-assign@v3.0.1
 
   lint-pr:
     runs-on: ledgerhq-shared-small
