@@ -1,8 +1,16 @@
 inThisBuild(
   Seq(
-    resolvers += Resolver.githubPackages("LedgerHQ"),
-    githubOwner                            := "LedgerHQ",
-    githubRepository                       := "orbit",
+    // GitHub Packages – native sbt credentials (no plugin required)
+    resolvers += "GitHub LedgerHQ" at "https://maven.pkg.github.com/LedgerHQ/orbit",
+    credentials += Credentials(
+      "GitHub Package Registry",
+      "maven.pkg.github.com",
+      "_",
+      sys.env.getOrElse("GITHUB_TOKEN", "")
+    ),
+    publishTo := Some(
+      "GitHub Package Registry" at "https://maven.pkg.github.com/LedgerHQ/orbit"
+    ),
     organization                           := "co.ledger.orbit",
     organizationName                       := "Ledger",
     organizationHomepage                   := Some(url("https://www.ledger.com")),
@@ -21,36 +29,37 @@ inThisBuild(
 )
 
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
-lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.6.3"
+lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.7.0"
 
-lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.15"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.15"
-lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.15"
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.16"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.16"
+lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.16"
 
-lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.12.2"
+lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.13.0"
 
-lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.12.0"
-lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.12.0"
+lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.14.1"
+lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.14.1"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
-lazy val `http4s-version` = "0.23.33"
+lazy val `http4s-version` = "0.23.36"
 
 lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % `http4s-version`
 lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s-version`
 lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s-version`
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
 
-lazy val `otel4s-version` = "0.14.0"
+lazy val `otel4s-version`     = "0.15.1"
+lazy val `otel4s-sdk-version` = "0.17.0"
 
 lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % `otel4s-version`
-lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-version`
+lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-sdk-version`
 lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % `otel4s-version`
 lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % `otel4s-version`
 
-lazy val `munit`             = "org.scalameta" %% "munit"             % "1.2.1"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.3.4"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.2.0"
 
-lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.17"
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.18"
 
 lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.37"
 lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.37"
