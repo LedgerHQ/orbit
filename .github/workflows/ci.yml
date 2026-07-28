@@ -1,0 +1,38 @@
+name: "🧪 CI"
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
+
+jobs:
+  quality:
+    name: "🔎 Lint, compile, and test"
+    runs-on: ledgerhq-shared-medium
+    timeout-minutes: 30
+    steps:
+      - name: "📥 Check out"
+        uses: actions/checkout@v4
+
+      - name: "🎨 Check formatting"
+        uses: ./.github/actions/sbt
+        with:
+          command: scalafmtCheckAll
+
+      - name: "🧱 Compile"
+        uses: ./.github/actions/sbt
+        with:
+          command: "compile; Test/compile"
+
+      - name: "🧪 Run unit tests"
+        uses: ./.github/actions/sbt
+        with:
+          command: test
