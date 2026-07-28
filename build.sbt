@@ -8,7 +8,7 @@ inThisBuild(
       "_",
       sys.env.getOrElse("GITHUB_TOKEN", "")
     ),
-    publishTo := Some(
+    publishTo                              := Some(
       "GitHub Package Registry" at "https://maven.pkg.github.com/LedgerHQ/orbit"
     ),
     organization                           := "co.ledger.orbit",
