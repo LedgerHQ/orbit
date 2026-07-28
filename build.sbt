@@ -8,7 +8,7 @@ inThisBuild(
       "_",
       sys.env.getOrElse("GITHUB_TOKEN", "")
     ),
-    publishTo := Some(
+    publishTo                              := Some(
       "GitHub Package Registry" at "https://maven.pkg.github.com/LedgerHQ/orbit"
     ),
     organization                           := "co.ledger.orbit",
@@ -48,7 +48,7 @@ lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s
 lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s-version`
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
 
-lazy val `otel4s-version`     = "0.16.0"
+lazy val `otel4s-version`     = "1.0.1"
 lazy val `otel4s-sdk-version` = "0.19.0"
 
 lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % `otel4s-version`
