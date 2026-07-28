@@ -78,18 +78,21 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseMetricsAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => successMetricsAttributes
+      case _: Response.Success   => successMetricsAttributes
       case res: Response.Failure => failureMetricsAttributes(res)
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def requestAttributes(req: Request): Vector[Attribute[?]] =
+    @annotation.nowarn("msg=deprecated")
+    def deprecatedAttrs = Vector(
+      Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
+      Attribute(RpcMessageId, req.id.toLong)
+    )
     Vector(
       Attribute("rpc.system.name", "jsonrpc"),
       Attribute(RpcMethod, req.method),
-      Attribute(RpcMessageType, RpcMessageTypeValue.Sent.value),
-      Attribute(RpcMessageId, req.id.toLong),
       Attribute("rpc.jsonrpc.params", shortPrint(req.params))
-    )
+    ) ++ deprecatedAttrs
 
   // see https://opentelemetry.io/docs/specs/semconv/rpc/json-rpc/
   def failureAttributes(error: FailureData): Vector[Attribute[?]] =
@@ -100,7 +103,7 @@ def instrumentedImpl[F[_]](inner: ClientBackend[F], instruments: Instruments[F],
 
   def responseEventAttributes(res: Response): Vector[Attribute[?]] =
     res match
-      case res: Response.Success => Vector.empty
+      case _: Response.Success   => Vector.empty
       case res: Response.Failure => failureAttributes(res.error)
 
   new ClientBackend[F]:

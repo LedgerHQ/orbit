@@ -34,6 +34,9 @@ object TelemetryMetric {
           metric.name,
           histogram.points.toVector.flatMap(_.stats.map(_.sum))
         )
+
+      case _: MetricPoints.ExponentialHistogram =>
+        sys.error(s"Unexpected ExponentialHistogram metric: ${metric.name}")
     }
 
   private def split(points: Vector[PointData.NumberPoint]): (Vector[Double], Vector[Long]) =
