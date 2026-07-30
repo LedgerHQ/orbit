@@ -1,80 +1,25 @@
-name: 'SBT build'
-description: 'Setup and run a SBT build'
+name: "🔨 SBT build"
+description: "Set up Java and run an sbt command"
 
 inputs:
   command:
-    description: 'SBT command(s) to run'
+    description: "sbt command"
     required: true
-  npm-command:
-    description: 'NPM command(s) to run (after SBT)'
-    required: false
-    default: ''
-  nodejs-version:
-    description: 'Node.js version'
-    required: true
-    default: 19
   java-version:
-    description: 'Java version'
-    required: true
-    default: 17
-  java-distribution:
-    description: 'Java distribution'
-    required: true
-    default: temurin
-  background:
-    description: 'Fork in background'
-    required: true
-    default: false
-  save-cache:
-    description: 'Save cache'
-    required: true
-    default: true
-  cache-paths:
-    description: 'Cached paths'
-    required: true
-    default: |
-      ${{ github.workspace }}/**/target
-      ${{ github.workspace }}/**/node_modules
-      ~/.ivy2/local
-      ~/.cache/scalablytyped
+    description: "Java version"
+    required: false
+    default: "25"
 
 runs:
-  using: "composite"
+  using: composite
   steps:
-    - name: Setup node.js
-      uses: actions/setup-node@v3
+    - name: "☕ Set up Java"
+      uses: actions/setup-java@v5
       with:
-        node-version: ${{ inputs.nodejs-version }}
-
-    - name: Setup Java
-      uses: actions/setup-java@v3
-      with:
-        distribution: ${{ inputs.java-distribution }}
+        distribution: temurin
         java-version: ${{ inputs.java-version }}
         cache: sbt
 
-    - name: Restore cache
-      uses: actions/cache/restore@v3
-      with:
-        path: ${{ inputs.cache-paths }}
-        key: build-${{ github.ref }}-${{ github.run_id }}
-        restore-keys: |
-          build-${{ github.ref }}
-          build-
-
-    - name: Run sbt
+    - name: "🔨 Run sbt"
       shell: bash
-      run: sbt -v "${{ inputs.command }}" ${{ inputs.background == 'true' && '&' || '' }}
-      env:
-        DOCKER_BUILDKIT: 1
-        NODE_OPTIONS: --openssl-legacy-provider
-        ANONYMIZED_LOGS: false
-        JSON_LOGS: false
-        COLORED_LOGS: true
-
-    - name: Save cache
-      if: ${{ inputs.save-cache == 'true' }}
-      uses: actions/cache/save@v3
-      with:
-        path: ${{ inputs.cache-paths }}
-        key: build-${{ github.ref }}-${{ github.run_id }}
+      run: sbt -v "${{ inputs.command }}"

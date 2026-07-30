@@ -1,0 +1,35 @@
+name: "🏷️ Pull request"
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  contents: read
+
+env:
+  GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
+
+jobs:
+  metadata:
+    name: "🏷️ Validate metadata"
+    runs-on: ledgerhq-shared-small
+    steps:
+      - name: "👤 Assign author"
+        continue-on-error: true
+        uses: toshimaru/auto-author-assign@v3.0.3
+
+      - name: "✅ Validate conventional title"
+        uses: amannn/action-semantic-pull-request@v6.1.1
+        with:
+          types: |
+            deps
+            fix
+            feat
+            doc
+            refactor
+            ci
+            test
+            tech
+            chore
+            infra
