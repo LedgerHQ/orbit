@@ -28,6 +28,11 @@ inThisBuild(
   )
 )
 
+addCommandAlias(
+  "publishJfrog",
+  "; set ThisBuild / publishTo := Some(\"JFrog\" at \"https://jfrog.ledgerlabs.net/artifactory/backend-maven-release-green\"); set ThisBuild / credentials := Seq(Credentials(\"Artifactory Realm\", \"jfrog.ledgerlabs.net\", sys.env(\"JFROG_USER\"), sys.env(\"JFROG_TOKEN\"))); publish"
+)
+
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.7.0"
 
