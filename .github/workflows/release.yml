@@ -37,6 +37,16 @@ jobs:
         with:
           command: publishJfrog
 
+      - name: "🧹 Clear JFrog credentials"
+        if: always()
+        shell: bash
+        run: |
+          printf '%s\n' \
+            'JFROG_DOMAIN=' \
+            'JFROG_USER=' \
+            'JFROG_TOKEN=' \
+            'JFROG_URL=' >> "$GITHUB_ENV"
+
       - name: "🚀 Publish GitHub release"
         uses: release-drafter/release-drafter@v7
         env:
