@@ -18,13 +18,6 @@ jobs:
       - name: "📥 Check out"
         uses: actions/checkout@v7
 
-      - name: "📦 Publish artifacts"
-        uses: ./.github/actions/sbt
-        env:
-          GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
-        with:
-          command: publish
-
       - name: "🔐 Login to JFrog (OIDC)"
         id: jfrog-login
         uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
@@ -37,20 +30,32 @@ jobs:
         with:
           command: publishJfrog
 
-      - name: "🧹 Clear JFrog credentials"
+      - name: "🧹 Clear JFrog credentials and state"
         if: always()
         shell: bash
         run: |
+          rm -rf "$HOME/.jfrog"
           printf '%s\n' \
             'JFROG_DOMAIN=' \
             'JFROG_USER=' \
             'JFROG_TOKEN=' \
             'JFROG_URL=' >> "$GITHUB_ENV"
 
-      - name: "🚀 Publish GitHub release"
-        uses: release-drafter/release-drafter@v7
+      - name: "🛑 Shut down sbt"
+        if: always()
+        uses: ./.github/actions/sbt
+        with:
+          command: shutdown
+
+      - name: "📦 Publish artifacts to GitHub Packages"
+        uses: ./.github/actions/sbt
         env:
           GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
+        with:
+          command: publish
+
+      - name: "🚀 Publish GitHub release"
+        uses: release-drafter/release-drafter@v7
         with:
           publish: true
           tag: ${{ github.ref_name }}
