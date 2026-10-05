@@ -36,7 +36,6 @@ jobs:
         run: |
           rm -rf "$HOME/.jfrog"
           printf '%s\n' \
-            'JFROG_DOMAIN=' \
             'JFROG_USER=' \
             'JFROG_TOKEN=' \
             'JFROG_URL=' >> "$GITHUB_ENV"
