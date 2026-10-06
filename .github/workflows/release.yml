@@ -28,6 +28,7 @@ jobs:
       - name: "🚀 Publish GitHub release"
         uses: release-drafter/release-drafter@v7
         with:
+          token: ${{ secrets.CI_BOT_TOKEN }}
           publish: true
           tag: ${{ github.ref_name }}
 
