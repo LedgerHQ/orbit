@@ -62,4 +62,8 @@ jobs:
           sbt -v \
             'set ThisBuild / publishTo := Some("JFrog" at "https://jfrog.ledgerlabs.net/artifactory/bbs-maven-release-green/")' \
             'set ThisBuild / credentials += Credentials("Artifactory Realm", "jfrog.ledgerlabs.net", sys.env("JFROG_USER"), sys.env("JFROG_TOKEN"))' \
-            publish
+            'orbit-core/publish' \
+            'orbit-batcher/publish' \
+            'orbit-http4s/publish' \
+            'orbit-jdkhttp/publish' \
+            'orbit-otel4s/publish'
