@@ -5,6 +5,8 @@ updates:
   - package-ecosystem: "github-actions"
     commit-message:
       prefix: "ci"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
