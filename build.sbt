@@ -22,7 +22,7 @@ inThisBuild(
     dynverSeparator                        := "-",
     scalafmtAll                            := true,
     scalafmtOnCompile                      := true,
-    scalaVersion                           := "3.8.4",
+    scalaVersion                           := "3.10.0",
     Compile / doc / sources                := Seq.empty,
     Compile / packageDoc / publishArtifact := false
   )
