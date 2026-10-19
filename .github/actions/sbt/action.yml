@@ -37,6 +37,7 @@ runs:
         EOF
         chmod 600 "$RUNNER_TEMP/jfrog-credentials"
         echo "SBT_OPTS=-Dsbt.override.build.repos=true -Dsbt.boot.credentials=$RUNNER_TEMP/jfrog-credentials" >> "$GITHUB_ENV"
+        echo "SBT_LAUNCH_REPO=https://$JFROG_USER:$JFROG_TOKEN@jfrog.ledgerlabs.net/artifactory/virtual-maven-all-green" >> "$GITHUB_ENV"
 
     - name: "🔨 Run sbt"
       shell: bash
