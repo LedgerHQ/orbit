@@ -20,6 +20,11 @@ runs:
         java-version: ${{ inputs.java-version }}
         cache: sbt
 
+    - name: "🔨 Set up sbt"
+      uses: sbt/setup-sbt@v1
+      with:
+        disk-cache: false
+
     - name: "🔧 Route sbt through JFrog"
       shell: bash
       run: |
@@ -37,7 +42,6 @@ runs:
         EOF
         chmod 600 "$RUNNER_TEMP/jfrog-credentials"
         echo "SBT_OPTS=-Dsbt.override.build.repos=true -Dsbt.boot.credentials=$RUNNER_TEMP/jfrog-credentials" >> "$GITHUB_ENV"
-        echo "SBT_LAUNCH_REPO=https://$JFROG_USER:$JFROG_TOKEN@jfrog.ledgerlabs.net/artifactory/virtual-maven-all-green" >> "$GITHUB_ENV"
 
     - name: "🔨 Run sbt"
       shell: bash
