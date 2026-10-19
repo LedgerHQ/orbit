@@ -16,9 +16,16 @@ jobs:
     name: "🚀 Publish and release"
     runs-on: ledgerhq-shared-medium
     timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
     steps:
       - name: "📥 Check out"
         uses: actions/checkout@v7
+
+      - name: "🔐 Login to JFrog (OIDC)"
+        uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
 
       - name: "📦 Publish artifacts"
         uses: ./.github/actions/sbt
@@ -43,23 +50,11 @@ jobs:
       - name: "📥 Check out"
         uses: actions/checkout@v7
 
-      - name: "☕ Setup Java"
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: sbt
-
       - name: "🔐 Login to JFrog (OIDC)"
-        id: jfrog-login
         uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
 
       - name: "📦 Publish to JFrog Maven"
-        env:
-          JFROG_USER: ${{ steps.jfrog-login.outputs.oidc-user }}
-          JFROG_TOKEN: ${{ steps.jfrog-login.outputs.oidc-token }}
-        run: |
-          sbt -v \
-            'set ThisBuild / publishTo := Some("JFrog" at "https://jfrog.ledgerlabs.net/artifactory/bbs-maven-release-green/")' \
-            'set ThisBuild / credentials += Credentials("Artifactory Realm", "jfrog.ledgerlabs.net", sys.env("JFROG_USER"), sys.env("JFROG_TOKEN"))' \
-            publish
+        uses: ./.github/actions/sbt
+        with:
+          java-version: "17"
+          command: 'set ThisBuild / publishTo := Some("JFrog" at "https://jfrog.ledgerlabs.net/artifactory/bbs-maven-release-green/"); publish'

@@ -1,7 +1,13 @@
 inThisBuild(
   Seq(
+    resolvers += "JFrog Maven virtual" at "https://jfrog.ledgerlabs.net/artifactory/virtual-maven-all-green",
+    credentials += Credentials(
+      "Artifactory Realm",
+      "jfrog.ledgerlabs.net",
+      sys.env("JFROG_USER"),
+      sys.env("JFROG_TOKEN")
+    ),
     // GitHub Packages – native sbt credentials (no plugin required)
-    resolvers += "GitHub LedgerHQ" at "https://maven.pkg.github.com/LedgerHQ/orbit",
     credentials += Credentials(
       "GitHub Package Registry",
       "maven.pkg.github.com",
