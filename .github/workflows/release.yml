@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 env:
   GITHUB_TOKEN: ${{ secrets.CI_BOT_TOKEN }}
@@ -18,7 +17,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-      packages: write
       id-token: write
     steps:
       - name: "📥 Check out"
@@ -26,11 +24,6 @@ jobs:
 
       - name: "🔐 Login to JFrog (OIDC)"
         uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
-
-      - name: "📦 Publish artifacts"
-        uses: ./.github/actions/sbt
-        with:
-          command: publish
 
       - name: "🚀 Publish GitHub release"
         uses: release-drafter/release-drafter@v7
@@ -57,4 +50,4 @@ jobs:
         uses: ./.github/actions/sbt
         with:
           java-version: "17"
-          command: 'set ThisBuild / publishTo := Some("JFrog" at "https://jfrog.ledgerlabs.net/artifactory/bbs-maven-release-green/"); publish'
+          command: publish

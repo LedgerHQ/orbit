@@ -7,15 +7,8 @@ inThisBuild(
       sys.env("JFROG_USER"),
       sys.env("JFROG_TOKEN")
     ),
-    // GitHub Packages – native sbt credentials (no plugin required)
-    credentials += Credentials(
-      "GitHub Package Registry",
-      "maven.pkg.github.com",
-      "_",
-      sys.env.getOrElse("GITHUB_TOKEN", "")
-    ),
     publishTo                              := Some(
-      "GitHub Package Registry" at "https://maven.pkg.github.com/LedgerHQ/orbit"
+      "JFrog" at "https://jfrog.ledgerlabs.net/artifactory/bbs-maven-release-green/"
     ),
     organization                           := "co.ledger.orbit",
     organizationName                       := "Ledger",
