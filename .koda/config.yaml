@@ -1,0 +1,5 @@
+sandbox:
+  image: jfrog.ledgerlabs.net/daytona-oci-internal-green/openjdk/daytona:25
+  cpu: 4
+  memory: 6
+  disk: 10
