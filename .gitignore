@@ -15,3 +15,7 @@ metals.sbt
 # target folders
 target
 .sbtopts
+
+# Local environment and build files (see .worktreeinclude)
+.env*
+project/project/
