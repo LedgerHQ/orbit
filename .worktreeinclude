@@ -1,0 +1,15 @@
+# Gitignored files copied from the main checkout into each new git worktree
+# created by Claude Code (--worktree, subagent worktrees, desktop app parallel
+# sessions). Gitignore pattern syntax. A file is copied only if it is
+# gitignored AND matches a pattern below.
+# https://code.claude.com/docs/en/worktrees#copy-gitignored-files-into-worktrees
+
+# Local environment files
+.env*
+
+# sbt build output (compiled classes, incremental compilation state, resolved plugins)
+target/
+project/project/
+
+# sbt build server (BSP) connection file
+.bsp/
