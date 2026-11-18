@@ -21,44 +21,49 @@ inThisBuild(
     dynverSeparator                        := "-",
     scalafmtAll                            := true,
     scalafmtOnCompile                      := true,
-    scalaVersion                           := "3.8.4",
+    scalaVersion                           := "3.9.0",
     Compile / doc / sources                := Seq.empty,
     Compile / packageDoc / publishArtifact := false
   )
 )
 
-lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
-lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "3.7.0"
+// Versions managed by the BOM are declared as "*", which the eviction checker reports as binary incompatible
+// between modules of this build.
+ThisBuild / evictionErrorLevel := Level.Warn
 
-lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.16"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.16"
-lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.16"
+// Ledger Scala BOM: manages the versions of the libraries declared with version "*"
+lazy val `ledger-bom` = ("co.ledger.bom" % "platform-default" % "0.0.16").pomOnly()
 
-lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.13.0"
+lazy val bomSettings = Seq(libraryDependencies += `ledger-bom`)
 
+lazy val `cats`                = "org.typelevel" %% "cats-core"           % "*"
+lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "*"
+
+lazy val `circe`         = "io.circe" %% "circe-core"    % "*"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "*"
+lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "*"
+
+lazy val `fs2` = "co.fs2" %% "fs2-core" % "*"
+
+// Not managed by the BOM
 lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.14.1"
 lazy val `fs2-data-json-interpolators` = "org.gnieh"  %% "fs2-data-json-interpolators" % "1.14.1"
 lazy val `http4s-fs2-data-json`        = "org.http4s" %% "http4s-fs2-data-json"        % "0.4.0"
 
-lazy val `http4s-version` = "0.23.36"
+lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % "*"
+lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % "*"
+lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % "*"
+lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % "*"
 
-lazy val `http4s-circe`        = "org.http4s" %% "http4s-circe"        % `http4s-version`
-lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % `http4s-version`
-lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % `http4s-version`
-lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % `http4s-version`
+lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % "*"
+lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % "*"
+lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % "*"
+lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % "*"
 
-lazy val `otel4s-version`     = "1.0.1"
-lazy val `otel4s-sdk-version` = "0.19.0"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "*"
+lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "*"
 
-lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % `otel4s-version`
-lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % `otel4s-sdk-version`
-lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % `otel4s-version`
-lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % `otel4s-version`
-
-lazy val `munit`             = "org.scalameta" %% "munit"             % "1.3.4"
-lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "2.2.0"
-
-lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "2.0.18"
+lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "*"
 
 lazy val `jmh-core`        = "org.openjdk.jmh" % "jmh-core"                 % "1.37"
 lazy val `jmh-annotations` = "org.openjdk.jmh" % "jmh-generator-annprocess" % "1.37"
@@ -77,9 +82,11 @@ lazy val root = (project in file("."))
 
 lazy val `orbit-core` = project
   .in(file("modules/core"))
+  .settings(bomSettings)
   .settings(libraryDependencies ++= Seq(cats, circe, `circe-parser` % Test, munit % Test))
 
 lazy val `orbit-http4s` = (project in file("modules/http4s"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -93,6 +100,7 @@ lazy val `orbit-http4s` = (project in file("modules/http4s"))
   )
 
 lazy val `orbit-jdkhttp` = (project in file("modules/jdkhttp"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -104,6 +112,7 @@ lazy val `orbit-jdkhttp` = (project in file("modules/jdkhttp"))
   )
 
 lazy val `orbit-fs2-data` = (project in file("modules/fs2-data"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`, `orbit-http4s`)
   .settings(
     libraryDependencies ++= Seq(
@@ -117,6 +126,7 @@ lazy val `orbit-fs2-data` = (project in file("modules/fs2-data"))
   )
 
 lazy val `orbit-otel4s` = (project in file("modules/otel4s"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -130,6 +140,7 @@ lazy val `orbit-otel4s` = (project in file("modules/otel4s"))
   )
 
 lazy val `orbit-batcher` = (project in file("modules/batcher"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`)
   .settings(
     libraryDependencies ++= Seq(
@@ -141,6 +152,7 @@ lazy val `orbit-batcher` = (project in file("modules/batcher"))
   )
 
 lazy val `orbit-it` = (project in file("tests/it"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`, `orbit-http4s`)
   .settings(publish := false, publishLocal := false)
   .settings(
@@ -154,6 +166,7 @@ lazy val `orbit-it` = (project in file("tests/it"))
   )
 
 lazy val `orbit-bench` = (project in file("modules/bench"))
+  .settings(bomSettings)
   .dependsOn(`orbit-core`)
   .enablePlugins(JmhPlugin)
   .settings(
