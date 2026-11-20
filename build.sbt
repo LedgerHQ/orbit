@@ -36,7 +36,7 @@ lazy val `ledger-bom` = ("co.ledger.bom" % "platform-default" % "0.0.16").pomOnl
 
 lazy val bomSettings = Seq(libraryDependencies += `ledger-bom`)
 
-lazy val `cats`                = "org.typelevel" %% "cats-core"           % "*"
+lazy val `cats`                = "org.typelevel" %% "cats-core"           % "2.13.0"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "*"
 
 lazy val `circe`         = "io.circe" %% "circe-core"    % "*"
