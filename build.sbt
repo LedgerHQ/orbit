@@ -60,7 +60,7 @@ lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"
 lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % "*"
 lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % "*"
 
-lazy val `munit`             = "org.scalameta" %% "munit"             % "*"
+lazy val `munit`             = "org.scalameta" %% "munit"             % "1.3.6"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "*"
 
 lazy val `slf4j-simple` = "org.slf4j" % "slf4j-simple" % "*"
