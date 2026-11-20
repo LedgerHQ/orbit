@@ -55,10 +55,10 @@ lazy val `http4s-client`       = "org.http4s" %% "http4s-client"       % "*"
 lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % "*"
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % "*"
 
-lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % "*"
+lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % "1.2.0"
 lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % "*"
-lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % "*"
-lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % "*"
+lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % "1.2.0"
+lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % "1.2.0"
 
 lazy val `munit`             = "org.scalameta" %% "munit"             % "*"
 lazy val `munit-cats-effect` = "org.typelevel" %% "munit-cats-effect" % "*"
