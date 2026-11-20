@@ -43,7 +43,7 @@ lazy val `circe`         = "io.circe" %% "circe-core"    % "*"
 lazy val `circe-literal` = "io.circe" %% "circe-literal" % "*"
 lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "*"
 
-lazy val `fs2` = "co.fs2" %% "fs2-core" % "*"
+lazy val `fs2` = "co.fs2" %% "fs2-core" % "3.14.0"
 
 // Not managed by the BOM
 lazy val `fs2-data-json-circe`         = "org.gnieh"  %% "fs2-data-json-circe"         % "1.14.1"
