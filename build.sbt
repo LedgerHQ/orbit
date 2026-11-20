@@ -39,9 +39,9 @@ lazy val bomSettings = Seq(libraryDependencies += `ledger-bom`)
 lazy val `cats`                = "org.typelevel" %% "cats-core"           % "*"
 lazy val `cats-effect-testkit` = "org.typelevel" %% "cats-effect-testkit" % "*"
 
-lazy val `circe`         = "io.circe" %% "circe-core"    % "*"
-lazy val `circe-literal` = "io.circe" %% "circe-literal" % "*"
-lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "*"
+lazy val `circe`         = "io.circe" %% "circe-core"    % "0.14.17"
+lazy val `circe-literal` = "io.circe" %% "circe-literal" % "0.14.17"
+lazy val `circe-parser`  = "io.circe" %% "circe-parser"  % "0.14.17"
 
 lazy val `fs2` = "co.fs2" %% "fs2-core" % "*"
 
