@@ -56,7 +56,7 @@ lazy val `http4s-ember-client` = "org.http4s" %% "http4s-ember-client" % "*"
 lazy val `http4s-server`       = "org.http4s" %% "http4s-server"       % "*"
 
 lazy val `otel4s-core`                 = "org.typelevel" %% "otel4s-core"                 % "*"
-lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % "*"
+lazy val `otel4s-sdk-testkit`          = "org.typelevel" %% "otel4s-sdk-testkit"          % "0.19.5"
 lazy val `otel4s-semconv`              = "org.typelevel" %% "otel4s-semconv"              % "*"
 lazy val `otel4s-semconv-experimental` = "org.typelevel" %% "otel4s-semconv-experimental" % "*"
 
