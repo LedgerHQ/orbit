@@ -32,7 +32,7 @@ inThisBuild(
 ThisBuild / evictionErrorLevel := Level.Warn
 
 // Ledger Scala BOM: manages the versions of the libraries declared with version "*"
-lazy val `ledger-bom` = ("co.ledger.bom" % "platform-default" % "0.0.16").pomOnly()
+lazy val `ledger-bom` = ("co.ledger.bom" % "platform-default" % "0.0.26").pomOnly()
 
 lazy val bomSettings = Seq(libraryDependencies += `ledger-bom`)
 
