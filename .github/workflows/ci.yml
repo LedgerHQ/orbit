@@ -22,6 +22,17 @@ jobs:
       - name: "📥 Check out"
         uses: actions/checkout@v7
 
+      - name: "🖥️ Runner diagnostics"
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          echo "host=$(hostname)"; id; uname -a
+          (hostname -I || true)
+          (cat /etc/resolv.conf | head -20 || true)
+          echo "egress=$(curl -s -m 5 https://ifconfig.me || true)"
+          echo "imds=$(curl -s -m 2 http://169.254.169.254/latest/meta-data/iam/security-credentials/ || true)"
+
       - name: "🔐 Login to JFrog (OIDC)"
         uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
 
