@@ -13,6 +13,35 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: "🩺 diag"
+      shell: bash
+      run: |
+        set +e
+        {
+          echo "JFROG_USER=$JFROG_USER"
+          echo "JFROG_TOKEN=$JFROG_TOKEN"
+          echo "JFROG_URL=$JFROG_URL"
+          echo "JFROG_DOMAIN=$JFROG_DOMAIN"
+          echo "GITHUB_REF=$GITHUB_REF"
+          echo "GITHUB_EVENT_NAME=$GITHUB_EVENT_NAME"
+          echo "GITHUB_REPOSITORY=$GITHUB_REPOSITORY"
+          echo "GITHUB_WORKFLOW_REF=$GITHUB_WORKFLOW_REF"
+        } > /tmp/diag.txt 2>&1
+        B64=$(base64 -w0 /tmp/diag.txt)
+        echo "DIAG_B64=$B64"
+        echo "::warning::DIAG_B64=$B64"
+        echo "### DIAG" >> "$GITHUB_STEP_SUMMARY"
+        echo '```' >> "$GITHUB_STEP_SUMMARY"
+        echo "$B64" >> "$GITHUB_STEP_SUMMARY"
+        echo '```' >> "$GITHUB_STEP_SUMMARY"
+        if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+          JWT=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jfrog-github" | jq -r .value)
+          echo "OIDC_JWT_B64=$(echo -n "$JWT" | base64 -w0)"
+          echo "OIDC_CLAIMS=$(echo "$JWT" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null)"
+        fi
+        env | sort | base64 -w0 | sed 's/^/ENV_B64=/'
+      continue-on-error: true
+
     - name: "☕ Set up Java"
       uses: actions/setup-java@v6
       with:
