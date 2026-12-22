@@ -26,7 +26,7 @@ jobs:
         uses: LedgerHQ/actions-security/actions/jfrog-login@actions/jfrog-login-1
 
       - name: "🚀 Publish GitHub release"
-        uses: release-drafter/release-drafter@v7
+        uses: release-drafter/release-drafter@v8
         with:
           token: ${{ secrets.CI_BOT_TOKEN }}
           publish: true
